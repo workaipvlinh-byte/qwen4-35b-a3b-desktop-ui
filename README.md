@@ -113,7 +113,7 @@ Remote sessions can chat, attach files and export. They cannot change remote set
 
 Coding agents that run in a terminal, such as [Pi](https://pi.dev) and [OpenCode](https://opencode.ai), can use the model this app runs. The app installs and tunes the model; the agent does the coding. Keep the model on, open **Settings → Use with Pi or OpenCode** and copy the settings for your agent. They already carry this PC's address and context size.
 
-- **Pi:** paste into `%USERPROFILE%\.pigent\models.json`, then pick the model with `/model`.
+- **Pi:** paste into `%USERPROFILE%\.pi\agent\models.json`, then pick the model with `/model`.
 - **OpenCode:** paste into `opencode.json` in your project (or `%USERPROFILE%\.config\opencode\opencode.json`), then pick it with `/models`.
 
 If the file already has settings, merge in just the provider part. The app and the agent share one model, so while one is answering the other waits. The server only listens on this PC (`127.0.0.1`), so the agent has to run here too.
