@@ -1,0 +1,18 @@
+# Personal data and local setup (never commit)
+data/
+config.json
+.venv/
+__pycache__/
+*.pyc
+
+# Owner's private files
+nap_ky_uc.py
+assets/cu.png
+assets/logo.png
+assets/tieu-tuyet.ico
+assets/tieu-tuyet-cu.ico
+ui/cu.png
+chay-tieu-tuyet.bat
+
+# Skills are personal; examples/skills is copied into skills/ on first run
+/skills/

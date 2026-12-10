@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiểu Tuyết</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="term.css">
+</head>
+<body>
+<div class="app">
+  <!-- ========== Thanh bên ========== -->
+  <aside class="side">
+    <div class="brand">
+      <svg class="flake" viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10"/><path d="M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5M3 10.2l3.4.9-.9 3.4M21 13.8l-3.4-.9.9-3.4M3.9 13.6l3.4-.9-.9-3.4M20.1 10.4l-3.4.9.9 3.4"/></g></svg>
+      <div>
+        <div class="brand-name">Tiểu Tuyết</div>
+        <div class="brand-sub" id="brandSub">AI LOCAL</div>
+      </div>
+    </div>
+
+    <div class="burn" id="burn" title="">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.6 2-4.6.2 1.6 1 2.6 2 3 0-3 .3-5.6 1-8.4z" fill="currentColor"/></svg>
+      <div>
+        <div class="burn-num" data-en="tokens"><span id="burnTotal">0</span> token</div>
+        <div class="burn-sub" data-en="burned · today">đã burn · hôm nay <span id="burnToday">0</span></div>
+      </div>
+    </div>
+
+    <button class="btn-new" id="btnNew" data-en="New chat"><span>+</span> Trò chuyện mới</button>
+
+    <div class="proj-bar">
+      <select id="projSel" title="Dự án: mỗi dự án có lời dặn và thư mục riêng" data-en-title="Projects: each project has its own instructions and folder"></select>
+      <button type="button" class="proj-edit" id="projEdit" title="Sửa dự án này" data-en-title="Edit this project" hidden>
+        <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <input class="side-search" id="chatSearch" type="search" placeholder="Tìm trong các cuộc chat…" data-en-ph="Search chats…">
+
+    <div class="side-label" id="histLabel" data-en="History">Lịch sử</div>
+    <nav class="convs" id="convList"></nav>
+
+    <div class="side-nav">
+      <button class="nav-item" data-view="chat" id="navChat" data-en="Chat">
+        <svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        Trò chuyện
+      </button>
+      <button class="nav-item" data-view="memory" id="navMemory" data-en="Memory">
+        <svg viewBox="0 0 24 24"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V6a2 2 0 0 0-3-2zm6 0a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        Bộ nhớ <span class="badge" id="memCount">0</span>
+      </button>
+      <button class="nav-item" data-view="skills" id="navSkills">
+        <svg viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        Skills <span class="badge" id="skillCount">0</span>
+      </button>
+      <button class="nav-item" data-view="bench" id="navBench" data-en="Speed test">
+        <svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 6.5v1.3M6.5 12h1.3M16.2 12h1.3M8.1 8.1l.9.9M12 12l3.6-3.6"/></g><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>
+        Đo tốc độ
+      </button>
+      <button class="nav-item" data-view="settings" id="navSettings" data-en="Settings">
+        <svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5" stroke-linecap="round"/></g></svg>
+        Cài đặt
+      </button>
+    </div>
+  </aside>
+
+  <!-- ========== Khu chính ========== -->
+  <main class="main">
+    <header class="top">
+      <div class="server">
+        <span class="dot" id="srvDot"></span>
+        <span id="srvText" data-en="Checking…">Đang kiểm tra…</span>
+        <button class="btn-ghost" id="srvBtn" hidden data-en="Start model">Bật model</button>
+      </div>
+      <div class="workdir" id="workdir" hidden>
+        <svg viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v11H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <span></span>
+      </div>
+      <button class="mode-btn" id="modeBtn" title="Đổi giao diện Terminal / Chat" data-en-title="Switch between Terminal and Chat look">&gt;_</button>
+    </header>
+
+    <!-- Trò chuyện -->
+    <div class="drop-veil" id="dropVeil" hidden><div data-en="Drop files here">Thả file vào đây<small data-en="PDF, Word, Excel, images, text files">PDF, Word, Excel, ảnh, file chữ</small></div></div>
+    <section class="view" id="viewChat">
+      <div class="scroll" id="scroll">
+        <div class="msgs" id="msgs"></div>
+        <div class="empty" id="empty">
+          <img class="mascot" id="mascot" src="avatar.svg" alt="" draggable="false">
+          <h1 id="greet"></h1>
+          <pre class="boot" id="boot"></pre>
+        </div>
+      </div>
+
+      <form class="composer" id="composer">
+        <div class="composer-top">
+          <div class="seg" id="effortSeg" role="radiogroup" aria-label="Mức suy nghĩ" data-en-aria="Thinking level">
+            <button type="button" data-e="off" title="Không suy nghĩ, trả lời ngay" data-en-title="No thinking, answer right away">Low</button>
+            <button type="button" data-e="low" title="Nghĩ ít, nhanh" data-en-title="Think a little, fast">Medium</button>
+            <button type="button" data-e="high" title="Nghĩ kỹ" data-en-title="Think carefully">High</button>
+            <button type="button" data-e="xhigh" title="Nghĩ rất kỹ, cho việc khó" data-en-title="Think very carefully, for hard tasks">Ultra</button>
+          </div>
+        </div>
+        <div class="att-list" id="attList" hidden></div>
+        <div class="box">
+          <button type="button" class="att-btn" id="attBtn" title="Đính kèm file hoặc ảnh (hoặc kéo thả vào đây)" aria-label="Đính kèm" data-en-title="Attach files or images (or drag and drop them here)" data-en-aria="Attach">
+            <svg viewBox="0 0 24 24"><path d="M20 11.5 12.3 19.2a5 5 0 0 1-7.1-7.1l8.1-8.1a3.4 3.4 0 0 1 4.8 4.8l-8.1 8.1a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <input type="file" id="attFile" multiple hidden accept=".pdf,.docx,.xlsx,.xlsm,.txt,.md,.csv,.json,.html,.xml,.py,.js,.ts,.css,.srt,.log,.yml,.yaml,image/*">
+          <textarea id="input" rows="1" placeholder="Nhắn cho Tiểu Tuyết…  (Enter để gửi, Shift+Enter xuống dòng)" data-en-ph="Message Tiểu Tuyết…  (Enter to send, Shift+Enter for a new line)"></textarea>
+          <button type="submit" class="send" id="sendBtn" aria-label="Gửi" data-en-aria="Send">
+            <svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" class="send stop" id="stopBtn" aria-label="Dừng" data-en-aria="Stop" hidden>
+            <svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>
+          </button>
+        </div>
+        <div class="hint">
+          <span class="ctx" id="ctxMeter" hidden title="Phần trí nhớ ngắn hạn của cuộc trò chuyện này đang dùng" data-en-title="How much of this chat's short-term memory (context) is in use">
+            <span class="ctx-bar"><i id="ctxFill"></i></span><span id="ctxText"></span>
+            <button type="button" id="ctxCompact" class="ctx-btn" title="Nén các tin cũ thành bản tóm tắt để giải phóng chỗ" data-en-title="Compress older messages into a summary to free up space" data-en="Summarize">Tóm tắt</button>
+          </span>
+          <span id="liveSpeed"></span>
+        </div>
+      </form>
+    </section>
+
+    <!-- Bộ nhớ -->
+    <section class="view" id="viewMemory" hidden>
+      <div class="page">
+        <div class="page-head">
+          <div>
+            <h2 data-en="Long-term memory">Bộ nhớ dài hạn</h2>
+            <p class="muted" data-en-html="Tell it directly (&quot;remember that…&quot;) and it remembers right away. Things Tiểu Tuyết picks up on its own go to <b>Considering</b>; they only become real memories once they come up again in another chat, and are dropped after 14 days if nobody mentions them. Projects left unused and overdue tasks move to <b>Fading</b> for you to review.">Bạn dặn thẳng ("nhớ là…") thì nhớ ngay. Tiểu Tuyết tự nghe thấy thì để ở <b>Đang cân nhắc</b>, nhắc lại ở cuộc trò chuyện khác mới nhớ thật, 14 ngày không ai nhắc thì tự bỏ. Dự án lâu không dùng và việc quá hạn sẽ sang <b>Sắp quên</b> chờ bạn duyệt.</p>
+          </div>
+        </div>
+        <div class="mem-tabs" id="memTabs" role="tablist">
+          <button type="button" data-t="ho-so" class="on" data-en="Profile">Hồ sơ <span></span></button>
+          <button type="button" data-t="du-an" data-en="Projects">Dự án <span></span></button>
+          <button type="button" data-t="viec-hen" data-en="To-dos">Việc hẹn <span></span></button>
+          <button type="button" data-t="cho" data-en="Considering">Đang cân nhắc <span></span></button>
+          <button type="button" data-t="sap-quen" data-en="Fading">Sắp quên <span></span></button>
+        </div>
+        <form class="mem-add" id="memAdd">
+          <input id="memInput" placeholder="Thêm ký ức bằng tay, ví dụ: Mình thích câu trả lời ngắn gọn" data-en-ph="Add a memory by hand, e.g. I prefer short answers">
+          <input id="memDue" type="date" title="Hạn (cho việc hẹn)" data-en-title="Due date (for to-dos)" hidden>
+          <button class="btn-primary" data-en="Add">Thêm</button>
+        </form>
+        <input class="mem-filter" id="memFilter" placeholder="Lọc ký ức…" data-en-ph="Filter memories…">
+        <ul class="mem-list" id="memList"></ul>
+      </div>
+    </section>
+
+    <!-- Skills -->
+    <section class="view" id="viewSkills" hidden>
+      <div class="page">
+        <div class="page-head">
+          <div>
+            <h2>Skills</h2>
+            <p class="muted" data-en="Each skill is a work recipe. When a task matches a skill, Tiểu Tuyết opens it and follows it step by step. When it finishes a new kind of task well, it will ask whether you want to save it as a skill.">Mỗi skill là một công thức làm việc. Giao việc khớp với skill nào, Tiểu Tuyết tự mở skill đó ra làm theo từng bước. Làm xong việc mới mà ổn, nó sẽ hỏi bạn có muốn lưu thành skill không.</p>
+          </div>
+          <button class="btn-primary" id="skillNew" data-en="+ New skill">+ Skill mới</button>
+        </div>
+        <form class="sk-edit" id="skillForm" hidden>
+          <input id="skName" placeholder="Tên ngắn, ví dụ: viet-caption-facebook" data-en-ph="Short name, e.g. meeting-notes" required>
+          <input id="skDesc" placeholder="Khi nào dùng skill này (một câu)" data-en-ph="When to use this skill (one sentence)" required>
+          <textarea id="skSteps" rows="12" placeholder="Các bước làm, đánh số 1, 2, 3…" data-en-ph="Steps, numbered 1, 2, 3…" required></textarea>
+          <div class="sk-btns"><button type="button" class="btn-ghost big" id="skCancel" data-en="Cancel">Huỷ</button><button class="btn-primary" data-en="Save skill">Lưu skill</button></div>
+        </form>
+        <div class="sk-list" id="skillList"></div>
+      </div>
+    </section>
+
+    <!-- Đo tốc độ -->
+    <section class="view" id="viewBench" hidden>
+      <div class="page">
+        <div class="page-head">
+          <div>
+            <h2 data-en="Speed test">Đo tốc độ</h2>
+            <p class="muted" data-en-html="<b>Writing speed</b>: how fast the answer text appears. <b>Reading speed</b>: how fast the model reads your question and attached files."><b>Tốc độ viết</b>: chữ trả lời hiện ra nhanh cỡ nào. <b>Tốc độ đọc</b>: model đọc câu hỏi, file đính kèm nhanh cỡ nào.</p>
+          </div>
+          <button class="btn-primary" id="benchBtn" data-en="Start test">Bắt đầu đo</button>
+        </div>
+
+        <div class="gauges">
+          <div class="gauge-card">
+            <svg class="gauge" viewBox="0 0 200 120"><path class="g-track" d="M20 110a80 80 0 0 1 160 0"/><path class="g-fill" id="gGen" d="M20 110a80 80 0 0 1 160 0"/></svg>
+            <div class="g-num"><span id="gGenVal">–</span><small>tok/s</small></div>
+            <div class="g-lbl" data-en="Writing speed">Tốc độ viết</div>
+          </div>
+          <div class="gauge-card">
+            <svg class="gauge" viewBox="0 0 200 120"><path class="g-track" d="M20 110a80 80 0 0 1 160 0"/><path class="g-fill alt" id="gPrompt" d="M20 110a80 80 0 0 1 160 0"/></svg>
+            <div class="g-num"><span id="gPromptVal">–</span><small>tok/s</small></div>
+            <div class="g-lbl" data-en="Reading speed">Tốc độ đọc</div>
+          </div>
+          <div class="gauge-card spec">
+            <div class="spec-row"><span>GPU</span><b id="bGpu">–</b></div>
+            <div class="spec-row"><span>Model</span><b id="bModel">–</b></div>
+            <div class="spec-row"><span>VRAM</span><b id="bVram">–</b></div>
+            <div class="spec-row"><span data-en="Model RAM">RAM model</span><b id="bRam">–</b></div>
+            <div class="spec-row"><span data-en="Status">Trạng thái</span><b id="bState" data-en="Ready">Sẵn sàng</b></div>
+          </div>
+        </div>
+
+        <h3 data-en="Past runs">Các lần đo</h3>
+        <table class="hist">
+          <thead><tr><th data-en="Time">Thời gian</th><th data-en="Write">Viết</th><th data-en="Read">Đọc</th><th>VRAM</th><th data-en="Model RAM">RAM model</th></tr></thead>
+          <tbody id="benchHist"></tbody>
+        </table>
+      </div>
+    </section>
+    <!-- Cài đặt -->
+    <section class="view" id="viewSettings" hidden>
+      <div class="page">
+        <div class="page-head"><div><h2 data-en="Settings">Cài đặt</h2><p class="muted" data-en="Everything stays on this computer. Tiểu Tuyết never sends your data anywhere.">Mọi thứ nằm trên máy này. Tiểu Tuyết không gửi dữ liệu của bạn ra ngoài.</p></div></div>
+
+        <div class="set-card">
+          <h3 data-en="Language">Ngôn ngữ</h3>
+          <p class="muted small" data-en="Language of the interface and of Tiểu Tuyết's replies. The app reloads after you change it.">Ngôn ngữ giao diện và câu trả lời của Tiểu Tuyết. Đổi xong app sẽ tải lại.</p>
+          <div class="set-row3"><label data-en="Language">Ngôn ngữ<select id="langSel"><option value="en">English</option><option value="vi">Tiếng Việt</option></select></label></div>
+        </div>
+
+        <div class="set-card local-only">
+          <h3 data-en="Backup and restore">Sao lưu và khôi phục</h3>
+          <p class="muted small" data-en="Packs all chats, memories, projects and skills into one zip file. When you restore, your current data is backed up first, so nothing is lost.">Gói toàn bộ cuộc chat, ký ức, dự án và skill vào một file zip. Khôi phục thì dữ liệu hiện tại được tự sao lưu trước, không mất gì.</p>
+          <div class="set-btns"><button class="btn-primary" id="btnBackup" data-en="Back up to file">Sao lưu ra file</button><button class="btn-ghost big" id="btnRestore" data-en="Restore from file…">Khôi phục từ file…</button></div>
+        </div>
+
+        <div class="set-card local-only">
+          <h3 data-en="Open from a laptop or phone">Mở từ laptop hoặc điện thoại</h3>
+          <p class="muted small" data-en-html="Turn this on and other devices can open Tiểu Tuyết in a browser, with a password. Away from home, install <b>Tailscale</b> on both devices; no need to open any port to the internet.">Bật lên thì máy khác vào được Tiểu Tuyết bằng trình duyệt, phải nhập mật khẩu. Ở ngoài nhà thì cài <b>Tailscale</b> trên cả hai máy, không phải mở cổng ra internet.</p>
+          <div class="set-row3">
+            <label data-en="Password (at least 8 characters)">Mật khẩu (tối thiểu 8 ký tự)<input id="rmPw" type="password" autocomplete="new-password" placeholder="để trống nếu giữ mật khẩu cũ" data-en-ph="leave empty to keep the current password"></label>
+            <label data-en="Port">Cổng<input id="rmPort" type="number" min="1024" max="65535"></label>
+            <label class="sw-lbl" data-en="Status">Trạng thái<span class="sw"><input type="checkbox" id="rmOn"><i></i></span></label>
+          </div>
+          <div class="rm-addrs" id="rmAddrs"></div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="projModal" hidden role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+  <form class="modal-card proj-card" id="projForm">
+    <h3 id="pmTitle" data-en="New project">Dự án mới</h3>
+    <label data-en="Project name">Tên dự án<input id="pmName" required maxlength="80" placeholder="Ví dụ: Báo giá khách hàng" data-en-ph="E.g. Client quotes"></label>
+    <label data-en="Project folder">Thư mục của dự án <small class="muted" data-en="(inside the working folder, can be left empty)">(nằm trong thư mục làm việc, để trống cũng được)</small><input id="pmFolder" placeholder="ví dụ: bao-gia" data-en-ph="e.g. quotes"></label>
+    <label data-en="Project instructions">Lời dặn riêng <small class="muted" data-en="(Tiểu Tuyết always follows these in this project)">(Tiểu Tuyết luôn làm theo trong dự án này)</small>
+      <textarea id="pmInstr" rows="6" placeholder="Ví dụ: Báo giá luôn ghi VAT riêng, xưng em gọi anh/chị, giá làm tròn tới nghìn." data-en-ph="E.g. Always list VAT separately in quotes, keep a polite tone, round prices to the nearest thousand."></textarea></label>
+    <div class="ap-btns">
+      <button type="button" class="btn-ghost big del" id="pmDelete" hidden data-en="Delete project">Xoá dự án</button>
+      <span style="flex:1"></span>
+      <button type="button" class="btn-ghost big" id="pmCancel" data-en="Cancel">Huỷ</button>
+      <button class="btn-primary" data-en="Save">Lưu</button>
+    </div>
+  </form>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<div class="modal" id="approve" hidden role="dialog" aria-modal="true" aria-labelledby="apTitle">
+  <div class="modal-card">
+    <h3 id="apTitle" data-en="Tiểu Tuyết wants to edit a file">Tiểu Tuyết muốn sửa file</h3>
+    <div class="ap-path"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><code id="apPath"></code></div>
+    <div class="ap-diff">
+      <div><div class="ap-lbl old" id="apOldLbl" data-en="Old text">Đoạn cũ</div><pre id="apOld"></pre></div>
+      <div><div class="ap-lbl new" id="apNewLbl" data-en="Replace with">Thay bằng</div><pre id="apNew"></pre></div>
+    </div>
+    <div class="ap-btns">
+      <button class="btn-ghost big" id="apNo" data-en="Deny">Không cho</button>
+      <button class="btn-primary" id="apYes" data-en="Allow">Đồng ý</button>
+    </div>
+  </div>
+</div>
+
+<script src="i18n.js"></script>
+<script src="md.js"></script>
+<script src="app.js"></script>
+<script src="send.js"></script>
+<script src="attach.js"></script>
+<script src="extras.js"></script>
+</body>
+</html>

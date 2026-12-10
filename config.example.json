@@ -1,0 +1,18 @@
+{
+  "ten": "Tiểu Tuyết",
+  "ten_nguoi_dung": "",
+  "thu_muc_lam_viec": "",
+  "llama_dir": "C:\\llama.cpp",
+  "model": "C:\\models\\Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+  "mmproj": "",
+  "port": 8080,
+  "ctx": 131072,
+  "n_cpu_moe": 33,
+  "moe_cache_mib": 4000,
+  "threads": 6,
+  "reasoning_effort_mac_dinh": "low",
+  "so_tin_nhan_gan_nhat": 30,
+  "so_ky_uc_dua_vao": 8,
+  "avatar": "avatar.svg",
+  "tagline": ""
+}

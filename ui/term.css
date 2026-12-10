@@ -1,0 +1,134 @@
+/* Chế độ Terminal: chỉ có tác dụng khi <body class="term">. Cùng HTML, cùng JS, chỉ đổi lớp áo. */
+body.term {
+  /* Bảng màu Campbell của Windows Terminal / PowerShell */
+  --bg: #050505;
+  --panel: #0c0c0c;
+  --raised: #161616;
+  --raised-2: #1e1e1e;
+  --line: #262626;
+  --line-2: #3a3a3a;
+  --text: #cccccc;
+  --text-2: #a8a8a8;
+  --muted: #767676;
+  --ice: #f0954a;
+  --ice-2: #c97632;
+  --ice-dim: rgba(240, 149, 74, .11);
+  --violet: #d9b46a;
+  --cyan: #61d6d6;
+  --radius: 2px;
+  --font: var(--mono);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+body.term .app { background: var(--bg); }
+body.term ::selection { background: rgba(255,255,255,.22); }
+
+/* Khung cửa sổ terminal ở giữa (màn rộng); màn nhỏ thì tràn hết */
+body.term #viewChat {
+  width: auto; max-width: none; margin: 10px 12px 12px;
+  background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden;
+  box-shadow: 0 18px 50px rgba(0,0,0,.55);
+}
+body.term #viewChat::before {
+  content: var(--who, "you") "@tieu-tuyet: " var(--wd, "~");
+  display: block; flex: none; padding: 7px 14px; font-size: 12.5px; color: var(--text-2);
+  background: #1b1b1b; border-bottom: 1px solid var(--line-2);
+}
+body.term .msgs { max-width: none; padding: 16px 22px 10px; }
+body.term .composer { padding: 6px 16px 14px; }
+body.term .composer-top, body.term .box, body.term .hint { max-width: none; }
+body.term .empty { padding: 22px !important; }
+@media (max-width: 1400px) {
+  body.term #viewChat { width: 100%; max-width: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+}
+
+/* Thanh bên */
+body.term .side { background: var(--panel); }
+body.term .flake { filter: none; width: 26px; height: 26px; }
+body.term .brand-name::after { content: "_"; color: var(--ice); animation: pulse 1s step-end infinite; }
+body.term .burn { border-radius: 2px; background: none; border-color: var(--line-2); }
+body.term .btn-new, body.term .conv, body.term .nav-item, body.term .badge,
+body.term .seg, body.term .seg button, body.term .btn-ghost, body.term .workdir { border-radius: 2px; }
+body.term .btn-new { background: none; }
+body.term .btn-new span { font-size: 14px; }
+body.term .btn-new span::before { content: "$ "; color: var(--muted); }
+body.term .side-label::before { content: "~/"; }
+body.term .side-label { text-transform: lowercase; letter-spacing: 0; }
+body.term .conv .t::before { content: "› "; color: var(--muted); }
+body.term .conv.active .t::before { color: var(--ice); }
+body.term .top { background: transparent; }
+
+/* Tin nhắn thành dòng lệnh */
+body.term .msgs { gap: 14px; }
+body.term .msg.user { align-self: stretch; max-width: none; }
+body.term .msg.user .bubble { background: none; border: 0; padding: 0; border-radius: 0; color: var(--text); }
+body.term .msg.user .bubble::before { content: var(--who, "you") "@tieu-tuyet:~$ "; color: var(--ice); font-weight: 600; }
+body.term .msg.ai { grid-template-columns: 1fr; gap: 0; border-left: 1px solid var(--line-2); padding-left: 14px; margin-left: 2px; }
+body.term .msg.ai .av { display: none; }
+body.term .msg.ai .md { color: var(--text); }
+body.term .md strong { color: #f2fff0; }
+body.term .md li::marker { color: var(--ice); }
+body.term .md h1, body.term .md h2, body.term .md h3 { font-size: 1em; color: var(--violet); }
+body.term .md h1::before, body.term .md h2::before, body.term .md h3::before { content: "## "; color: var(--muted); }
+body.term .md pre, body.term .md code { border-radius: 2px; background: #000; }
+body.term .md blockquote { border-left-color: var(--violet); }
+body.term .caret::after { width: 8px; height: 1.05em; background: var(--ice); }
+
+body.term .think { border-left: 0; padding-left: 0; }
+body.term .think summary::before { content: "#"; transform: none !important; color: var(--muted); }
+body.term .think.live summary { color: var(--violet); }
+
+/* Công cụ thành dòng log */
+body.term .tools { gap: 0; margin-bottom: 6px; }
+body.term .tool { background: none; border: 0; border-radius: 0; font-size: 12.5px; }
+body.term .tool summary { padding: 1px 0; gap: 8px; }
+body.term .tool summary::before { content: "↳"; color: var(--muted); }
+body.term .tool svg { display: none; }
+body.term .tool b { color: var(--violet); font-weight: 500; }
+body.term .tool .st::before { content: "··· "; color: var(--line-2); }
+body.term .tool.ok .st::after { content: " ✓"; }
+body.term .tool.bad .st::after { content: " ✗"; }
+body.term .tool .res { border: 0; border-left: 1px dashed var(--line-2); margin: 2px 0 6px 6px; padding: 4px 10px; background: none; }
+
+body.term .meta .pill { border-radius: 2px; background: none; }
+body.term .meta .pill::before { content: "["; color: var(--muted); }
+body.term .meta .pill::after { content: "]"; color: var(--muted); }
+
+/* Ô nhập thành dấu nhắc */
+body.term .box { border-radius: 2px; background: #000; padding: 6px 6px 6px 12px; align-items: center; }
+body.term .box::before { content: "❯"; color: var(--ice); font-weight: 700; margin-right: 2px; }
+body.term .box:focus-within { box-shadow: none; }
+body.term .send { width: 30px; height: 30px; border-radius: 2px; }
+body.term .seg { background: none; }
+body.term .seg button.on { box-shadow: none; background: none; }
+body.term .seg button.on::before { content: "["; } body.term .seg button.on::after { content: "]"; }
+
+/* Màn hình chào: dòng khởi động thay cho con cú */
+body.term .empty { align-items: stretch; justify-content: flex-start; text-align: left; }
+body.term .empty .mascot, body.term #greet { display: none; }
+body.term .boot { display: block; }
+.boot { display: none; margin: 0; font: 13px/1.65 var(--mono); color: var(--text-2); white-space: pre-wrap; }
+.boot .k { color: var(--ice); } .boot .m { color: var(--muted); } .boot .y { color: var(--violet); }
+
+/* Trang phụ, hộp hỏi */
+body.term .gauge-card, body.term .mem, body.term .modal-card, body.term .mem-add input,
+body.term .mem-filter, body.term .btn-primary, body.term .toast, body.term .ap-diff pre { border-radius: 2px; }
+body.term .page h2::before { content: "# "; color: var(--muted); }
+
+/* Nút đổi chế độ */
+.mode-btn { border: 1px solid var(--line-2); background: none; color: var(--text-2); border-radius: 8px; padding: 3px 9px; font: 600 12px var(--mono); }
+.mode-btn:hover { border-color: var(--ice-2); color: var(--text); }
+body.term .mode-btn { color: var(--ice); border-color: var(--ice-2); border-radius: 2px; }
+body.term .sk, body.term .sk-edit, body.term .sk pre, body.term .sk-edit input, body.term .sk-edit textarea { border-radius: 2px; }
+body.term .sw i { border-radius: 2px; } body.term .sw i::after { border-radius: 1px; }
+body.term .tool code { color: var(--cyan); }
+body.term .md code { color: var(--cyan); }
+body.term .box { background: var(--bg); }
+body.term { --ok: #9fbf7a; }
+body.term .send:hover, body.term .btn-primary:hover { background: #f6ad6e; }
+body.term .send, body.term .btn-primary { color: #1a0d03; }
+body.term .dot.ok { box-shadow: 0 0 0 4px rgba(159,191,122,.14); }
+body.term .copy { border-radius: 2px; }
+body.term .mem-tabs button, body.term .mem-ngan, body.term #memDue, body.term .t-undo { border-radius: 2px; }
+body.term .att, body.term .att-btn, body.term .ctx-btn, body.term .att-ic, body.term .att img { border-radius: 2px; }
+body.term .proj-bar select, body.term .proj-edit, body.term .side-search, body.term .set-card, body.term .set-row3 input, body.term .set-row3 select, body.term .proj-card input, body.term .proj-card textarea { border-radius: 2px; }
