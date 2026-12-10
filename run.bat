@@ -1,4 +1,16 @@
 @echo off
-REM Starts the app without a console window. Add --debug to open DevTools.
+REM Double-click to start. The first time, it installs a private copy of Python and the packages.
+REM Add --debug to open DevTools.
 cd /d "%~dp0"
-start "" ".venv\Scripts\pythonw.exe" app.py %*
+if exist ".venv\Scripts\pythonw.exe" (
+  start "" ".venv\Scripts\pythonw.exe" app.py %*
+  exit /b 0
+)
+if not exist "runtime\ready" (
+  powershell -NoProfile -ExecutionPolicy Bypass -File "installer\bootstrap.ps1"
+  if errorlevel 1 (
+    pause
+    exit /b 1
+  )
+)
+start "" "runtime\python\pythonw.exe" app.py %*

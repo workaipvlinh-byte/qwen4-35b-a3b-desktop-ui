@@ -116,7 +116,6 @@ If `llama-server` crashes, for example after running out of VRAM, the app starts
 ## Requirements
 
 - Windows 10 or 11
-- Python 3.10 or newer ([python.org](https://www.python.org/downloads/); tick "Add python.exe to PATH" during setup)
 - An NVIDIA GPU with recent drivers. 12 GB of VRAM is the smallest tested for Qwen4-35B-A3B at Q4; 16 GB or more is more comfortable.
 - 32 GB of system RAM for the 35B model, since the experts that don't fit on the GPU stay in RAM
 - About 40 GB of free disk space and an internet connection for the first run
@@ -125,9 +124,14 @@ On the author's machine (RTX 4070 12 GB, 32 GB RAM, Qwen4-35B-A3B UD-Q4_K_M, 128
 
 ## Install
 
-1. Download the zip from [Releases](../../releases) and unzip it, or `git clone` this repository.
-2. Double-click **`install.bat`**. It creates a `.venv` folder and installs the Python packages.
-3. Double-click **`run.bat`**. The setup screen opens and downloads everything else.
+1. Download the zip from [Releases](../../releases) and unzip it.
+2. Double-click **`run.bat`**.
+
+That's all. The first time, `run.bat` puts a private copy of Python 3.12 in the `runtime` folder (nothing is installed system-wide), installs the tested package versions, adds a "Your Local AI" shortcut to your desktop and opens the setup screen, which downloads the model. Python, pip, llama.cpp and the model files are checked against their SHA-256 checksums. Later, open the app from the desktop shortcut or `run.bat`.
+
+Windows may warn that `run.bat` came from the internet. If it asks whether to run it, choose to run it.
+
+If you cloned the repository and prefer your own Python, create a `.venv` with `python -m venv .venv` and `.venv\Scripts\pip install -r requirements.txt`; `run.bat` uses it when it exists.
 
 You can still set things up by hand: put the paths to `llama-server.exe`'s folder and the model in `config.json` (see below) and the setup screen won't appear.
 
