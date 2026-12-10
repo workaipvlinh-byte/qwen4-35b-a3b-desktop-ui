@@ -1,4 +1,4 @@
-"""Local Studio for Qwen4-35B-A3B: a local AI chat app (llama.cpp) with long-term memory.
+"""Qwen4-35B-A3B Desktop UI (unofficial): a local AI chat app (llama.cpp) with long-term memory.
 
 Run:  .venv\\Scripts\\pythonw.exe app.py   (or double-click run.bat)
 """
@@ -47,7 +47,7 @@ for _k, _v in {
     "ten": "Qwen", "app_name": "", "window_title": "", "ten_nguoi_dung": "", "thu_muc_lam_viec": "", "llama_dir": r"C:\llama.cpp",
     "model": "", "mmproj": "", "port": 8080, "ctx": 131072, "n_cpu_moe": 33, "moe_cache_mib": 4000,
     "threads": 6, "reasoning_effort_mac_dinh": "low", "so_tin_nhan_gan_nhat": 30, "so_ky_uc_dua_vao": 8,
-    "avatar": "local-studio-avatar.svg", "tagline": "",
+    "avatar": "qwen4-35b-a3b-desktop-ui-avatar.svg", "tagline": "",
 }.items():
     if CFG.get(_k) is None:
         CFG[_k] = _v
@@ -57,7 +57,7 @@ if not CFG.get("app_name"):
     CFG["app_name"] = "Your Local AI"
 import remote as _remote
 _remote.APP_NAME = CFG.get("window_title") or CFG["app_name"]
-APP_SLUG = re.sub(r"[^a-z0-9]+", "-", CFG["app_name"].lower()).strip("-") or "local-studio"
+APP_SLUG = re.sub(r"[^a-z0-9]+", "-", CFG["app_name"].lower()).strip("-") or "your-local-ai"
 if not CFG.get("thu_muc_lam_viec"):
     CFG["thu_muc_lam_viec"] = os.path.join(os.path.expanduser("~"), "Documents", CFG["app_name"])
     try:
@@ -295,7 +295,7 @@ class Api:
             "ten": CFG["ten"], "app_name": CFG["app_name"], "window_title": CFG.get("window_title", ""), "user": CFG.get("ten_nguoi_dung", ""), "port": CFG.get("port", 8080),
             "base": BASE, "effort": CFG.get("reasoning_effort_mac_dinh", "low"), "ctx": CFG.get("ctx", 131072),
             "workdir": self._files.root if self._files else None,
-            "lang": i18n.get_lang(), "avatar": CFG.get("avatar") or "local-studio-avatar.svg", "tagline": CFG.get("tagline", ""),
+            "lang": i18n.get_lang(), "avatar": CFG.get("avatar") or "qwen4-35b-a3b-desktop-ui-avatar.svg", "tagline": CFG.get("tagline", ""),
         }
 
     # ---------------- llama-server ----------------

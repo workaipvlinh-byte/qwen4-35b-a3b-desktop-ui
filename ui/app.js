@@ -30,8 +30,8 @@ async function init() {
   document.title = S.cfg.window_title || appName;
   document.querySelector(".brand-name").textContent = appName;
   $("brandSub").textContent = S.cfg.tagline || L("AI LOCAL", "Local AI");
-  $("mascot").src = S.cfg.avatar || "local-studio-avatar.svg";
-  document.body.style.setProperty("--host", JSON.stringify(appName.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "local-studio"));
+  $("mascot").src = S.cfg.avatar || "qwen4-35b-a3b-desktop-ui-avatar.svg";
+  document.body.style.setProperty("--host", JSON.stringify(appName.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "your-local-ai"));
   if (window.__REMOTE__) { S.cfg.base = location.origin; document.body.classList.add("remote"); }
   S.effort = load("effort") || S.cfg.effort;
   setMode(load("mode") || "chat");
@@ -209,7 +209,7 @@ function addUser(text) {
 function addAI() {
   const d = document.createElement("div");
   d.className = "msg ai";
-  d.innerHTML = `<div class="av"><img src="${escH((S.cfg && S.cfg.avatar) || "local-studio-avatar.svg")}" alt=""></div><div class="body"><details class="think" hidden><summary>${L("Suy nghĩ", "Thinking")}</summary><div class="tx"></div></details><div class="tools"></div><div class="md"></div><div class="acts" hidden><button class="copy" type="button" data-c>Copy</button><button class="copy" type="button" data-x="docx" title="${L("Lưu câu trả lời ra file Word", "Save this answer as a Word file")}">Word</button><button class="copy" type="button" data-x="pdf" title="${L("Lưu câu trả lời ra file PDF", "Save this answer as a PDF file")}">PDF</button></div></div>`;
+  d.innerHTML = `<div class="av"><img src="${escH((S.cfg && S.cfg.avatar) || "qwen4-35b-a3b-desktop-ui-avatar.svg")}" alt=""></div><div class="body"><details class="think" hidden><summary>${L("Suy nghĩ", "Thinking")}</summary><div class="tx"></div></details><div class="tools"></div><div class="md"></div><div class="acts" hidden><button class="copy" type="button" data-c>Copy</button><button class="copy" type="button" data-x="docx" title="${L("Lưu câu trả lời ra file Word", "Save this answer as a Word file")}">Word</button><button class="copy" type="button" data-x="pdf" title="${L("Lưu câu trả lời ra file PDF", "Save this answer as a PDF file")}">PDF</button></div></div>`;
   d.querySelector("[data-c]").onclick = (e) => copyText(d._raw || "", e.currentTarget);
   wireActs(d);
   $("msgs").appendChild(d); return d;

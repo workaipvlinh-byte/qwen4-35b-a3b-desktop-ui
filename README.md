@@ -1,10 +1,10 @@
-# Local Studio for Qwen4-35B-A3B
+# Qwen4-35B-A3B Desktop UI (unofficial)
 
-A Windows desktop app for chatting with a large language model that runs on your own PC. It drives [llama.cpp](https://github.com/ggml-org/llama.cpp)'s `llama-server` on `127.0.0.1`, keeps chats and memories in a local SQLite file, and makes no calls to cloud APIs.
+A desktop interface made for one model: **Qwen4-35B-A3B** running on your own Windows PC. The model does the thinking; this app is the window around it. It starts and drives [llama.cpp](https://github.com/ggml-org/llama.cpp)'s `llama-server` on `127.0.0.1`, adds long-term memory, file handling and a chat history, keeps everything in a local SQLite file, and makes no calls to cloud APIs.
 
-![Local Studio: a chat with a table answer, the sidebar with history, memory, skills and settings](docs/screenshot.png)
+![Qwen4-35B-A3B Desktop UI: a chat with a table answer, the sidebar with history, memory, skills and settings](docs/screenshot.png)
 
-The app was built around **Qwen4-35B-A3B**, a mixture-of-experts model that runs well on a single 12–16 GB NVIDIA card because only about 3B of its parameters are active per token. Other GGUF models that llama.cpp can serve should also work. The sidebar shows the name "Your Local AI" and the assistant calls itself Qwen; both can be changed in `config.json`.
+Defaults such as the 128k context, the mixture-of-experts offload settings and the reasoning levels are tuned for Qwen4-35B-A3B, which runs well on a single 12–16 GB NVIDIA card because only about 3B of its parameters are active per token. Other GGUF models that llama.cpp can serve should also work, but they are not tested. The sidebar shows the name "Your Local AI" and the assistant calls itself Qwen; both can be changed in `config.json`.
 
 The interface comes in English and Vietnamese (**Settings → Language**).
 

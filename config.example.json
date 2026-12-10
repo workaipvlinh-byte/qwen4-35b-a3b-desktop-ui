@@ -1,6 +1,6 @@
 {
   "app_name": "Your Local AI",
-  "window_title": "Local Studio for Qwen4-35B-A3B",
+  "window_title": "Qwen4-35B-A3B Desktop UI (unofficial)",
   "ten": "Qwen",
   "ten_nguoi_dung": "",
   "thu_muc_lam_viec": "",
@@ -15,6 +15,6 @@
   "reasoning_effort_mac_dinh": "low",
   "so_tin_nhan_gan_nhat": 30,
   "so_ky_uc_dua_vao": 8,
-  "avatar": "local-studio-avatar.svg",
+  "avatar": "qwen4-35b-a3b-desktop-ui-avatar.svg",
   "tagline": "for Qwen4-35B-A3B"
 }

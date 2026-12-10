@@ -45,7 +45,7 @@ button{background:#7cc7ff;color:#08111c;font-weight:600;border:0;cursor:pointer}
 <button>%(go)s</button><p>%(msg)s</p></form></body></html>"""
 
 
-APP_NAME = "Local Studio"  # set by app.py from config
+APP_NAME = "Your Local AI"  # set by app.py from config
 MAX_FAILS = 5
 GLOBAL_FAILS_PER_MIN = 20  # all devices together; stops guessing spread over many addresses
 
