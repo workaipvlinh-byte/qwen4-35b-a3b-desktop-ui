@@ -127,7 +127,7 @@ On the author's machine (RTX 4070 12 GB, 32 GB RAM, Qwen4-35B-A3B UD-Q4_K_M, 128
 1. Download the zip from [Releases](../../releases) and unzip it.
 2. Double-click **`run.bat`**.
 
-That's all. The first time, `run.bat` puts a private copy of Python 3.12 in the `runtime` folder (nothing is installed system-wide), installs the tested package versions, adds a "Your Local AI" shortcut to your desktop and opens the setup screen, which downloads the model. Python, pip, llama.cpp and the model files are checked against their SHA-256 checksums. Later, open the app from the desktop shortcut or `run.bat`.
+That's all. The first time, `run.bat` installs Microsoft WebView2 if the PC doesn't have it yet (it draws the app window; Windows 11 already has it, and the installer is checked for Microsoft's signature before it runs), puts a private copy of Python 3.12 in the `runtime` folder (nothing is installed system-wide), installs the tested package versions, adds a "Your Local AI" shortcut to your desktop and opens the setup screen, which downloads the model. Python, pip, llama.cpp and the model files are checked against their SHA-256 checksums. Later, open the app from the desktop shortcut or `run.bat`.
 
 Windows may warn that `run.bat` came from the internet. If it asks whether to run it, choose to run it.
 
