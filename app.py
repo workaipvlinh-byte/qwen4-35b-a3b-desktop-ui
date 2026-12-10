@@ -21,6 +21,7 @@ import sqlite3
 import zipfile
 
 import export
+import setup as _setup
 import i18n
 from i18n import L
 from memory import Memory
@@ -71,6 +72,25 @@ DB_PATH = os.path.join(DATA, "tieu-tuyet.db")
 if not os.path.exists(DB_PATH):
     DB_PATH = os.path.join(DATA, "app.db")
 DB_NAMES = ("app.db", "tieu-tuyet.db")  # names accepted inside a backup zip
+SETUP_STATE = os.path.join(DATA, "setup.json")
+
+
+def needs_setup():
+    """First run: no llama-server or no model file yet."""
+    return not (os.path.isfile(os.path.join(CFG["llama_dir"], "llama-server.exe")) and os.path.isfile(CFG["model"] or ""))
+
+
+def save_cfg(changes):
+    """Update config.json in place, keeping every other key."""
+    CFG.update(changes)
+    try:
+        with open(_CFG_PATH, encoding="utf-8") as f:
+            disk = json.load(f)
+    except Exception:
+        disk = {}
+    disk.update(changes)
+    with open(_CFG_PATH, "w", encoding="utf-8") as f:
+        json.dump(disk, f, ensure_ascii=False, indent=2)
 
 
 def user_name():
@@ -204,7 +224,208 @@ def llm(messages, max_tokens=400, temperature=0.3, think=False, kind="ngam", cac
     return r
 
 
-class Api:
+class SetupApi:
+    """First-run setup, mixed into Api. The UI calls these and polls setup_status()."""
+
+    def _sstate(self):
+        try:
+            with open(SETUP_STATE, encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return {}
+
+    def _ssave(self, **kw):
+        st = {**self._sstate(), **kw}
+        with open(SETUP_STATE, "w", encoding="utf-8") as f:
+            json.dump(st, f, ensure_ascii=False, indent=2)
+        return st
+
+    def setup_info(self):
+        st = self._sstate()
+        folder = st.get("folder") or _setup.default_folder(ROOT)
+        hw = _setup.detect(folder)
+        out = {"hw": hw, "folder": folder, "state": st, "needs_setup": needs_setup(),
+               "paths": {"llama_dir": CFG["llama_dir"], "model": CFG["model"], "mmproj": CFG.get("mmproj", "")}, "workdir": CFG["thu_muc_lam_viec"],
+               "user": CFG.get("ten_nguoi_dung", ""), "lang": i18n.get_lang()}
+        try:
+            self._model = _setup.model_files(hw)
+            out["model"] = {k: v for k, v in self._model.items() if k != "files"}
+            if hw["cuda"] and not st.get("own_llama"):
+                rel = _setup.llama_release(hw["cuda"])
+                out["llama"] = {"tag": rel["tag"], "gib": round(sum(f["size"] for f in rel["files"]) / 2**30, 1)}
+        except Exception as e:
+            out["net_error"] = L(f"Không kết nối được Hugging Face: {e}", f"Can't reach Hugging Face: {e}")
+        need = 0 if not getattr(self, "_model", None) else self._model["gib"] + 2
+        out["disk_ok"] = hw["disk_free_gib"] >= need
+        return out
+
+    def setup_pick_folder(self, kind="models"):
+        r = self._window.create_file_dialog(webview.FOLDER_DIALOG)
+        if not r:
+            return {"cancel": True}
+        path = r if isinstance(r, str) else r[0]
+        if kind == "workdir":
+            return {"path": path}
+        if kind == "llama":
+            if not os.path.isfile(os.path.join(path, "llama-server.exe")):
+                return {"error": L("Thư mục này không có llama-server.exe", "That folder has no llama-server.exe")}
+            self._ssave(own_llama=path)
+            return {"path": path}
+        self._ssave(folder=path)
+        return {"path": path, "free": _setup.free_gib(path)}
+
+    def setup_pick_gguf(self):
+        r = self._window.create_file_dialog(webview.OPEN_DIALOG, file_types=("GGUF (*.gguf)",))
+        if not r:
+            return {"cancel": True}
+        path = r if isinstance(r, str) else r[0]
+        if "mmproj" in os.path.basename(path).lower():
+            return {"error": L("Đây là file đọc ảnh (mmproj). Chọn file model chính.", "That is the vision add-on (mmproj). Pick the main model file.")}
+        d = os.path.dirname(path)
+        mm = next((os.path.join(x, f) for x in (d, os.path.dirname(d)) if os.path.isdir(x)
+                   for f in sorted(os.listdir(x)) if f.lower().startswith("mmproj") and f.lower().endswith(".gguf")), "")
+        self._ssave(own_model=path, own_mmproj=mm)
+        return {"path": path, "mmproj": mm}
+
+    def setup_clear_own(self):
+        self._ssave(own_model="", own_mmproj="", own_llama="")
+        return {"ok": True}
+
+    def _tasks(self):
+        st = self._sstate()
+        folder = st.get("folder") or _setup.default_folder(ROOT)
+        tasks = []
+        llama_dir = st.get("own_llama") or os.path.join(folder, "llama.cpp")
+        if not st.get("own_llama"):
+            cuda = _setup.detect(folder)["cuda"]
+            if not cuda:
+                raise RuntimeError(L("Cần card NVIDIA với driver từ 551 trở lên", "Needs an NVIDIA card with driver 551 or newer"))
+            rel = _setup.llama_release(cuda)
+            for f, marker in zip(rel["files"], ("llama-server.exe", f"cudart64_{cuda.split('.')[0]}.dll")):
+                tasks.append({"label": f"llama.cpp {rel['tag']}" if marker == "llama-server.exe" else L("Thư viện CUDA", "CUDA runtime"),
+                              "url": f["url"], "size": f["size"], "sha256": f["sha256"],
+                              "dest": os.path.join(folder, "downloads", f["name"]), "extract_to": llama_dir,
+                              "marker": marker, "skip_if_marker": True})
+        model = mmproj = None
+        mf = getattr(self, "_model", None) or _setup.model_files(_setup.detect(folder))
+        for f in mf["files"]:
+            dest = os.path.join(folder, "models", *f["path"].split("/"))
+            is_mm = f["path"] == _setup.MMPROJ
+            if is_mm and st.get("own_mmproj"):
+                mmproj = st["own_mmproj"]; continue
+            if not is_mm and st.get("own_model"):
+                model = model or st["own_model"]; continue
+            n = len(mf["files"]) - 1
+            label = L("Phần đọc ảnh", "Vision add-on") if is_mm else f"Qwen4-35B-A3B · " + L(f"phần {f['path'][-14:-13]}/{n}", f"part {f['path'][-14:-13]} of {n}")
+            tasks.append({"label": label, "url": _setup.HF_FILE + f["path"], "size": f["size"], "sha256": f["sha256"], "dest": dest})
+            if is_mm:
+                mmproj = dest
+            elif model is None:
+                model = dest
+        return tasks, {"llama_dir": llama_dir, "model": model, "mmproj": mmproj or ""}
+
+    def setup_download(self):
+        if not hasattr(self, "_dl"):
+            self._dl = _setup.Downloader(SETUP_STATE)
+        if self._dl.running:
+            return self.setup_status()
+        try:
+            tasks, paths = self._tasks()
+        except Exception as e:
+            return {"error": str(e)}
+        folder = self._sstate().get("folder") or _setup.default_folder(ROOT)
+        need = sum(t["size"] - (os.path.getsize(t["dest"] + ".part") if os.path.exists(t["dest"] + ".part") else 0)
+                   for t in tasks if not os.path.exists(t["dest"])) / 2**30
+        if tasks and _setup.free_gib(folder) < need + 1:
+            return {"error": L(f"Ổ đĩa không đủ chỗ: cần thêm khoảng {need + 1:.0f} GB.", f"Not enough disk space: about {need + 1:.0f} GB more is needed.")}
+        self._paths = paths
+        self._ssave(downloading=True, folder=folder)
+        self._dl.start(tasks)
+        return self.setup_status()
+
+    def setup_pause(self):
+        if hasattr(self, "_dl"):
+            self._dl.stop()
+        return {"ok": True}
+
+    def setup_status(self):
+        d = self._dl.status() if hasattr(self, "_dl") else {"running": False, "tasks": [], "finished": False, "error": None}
+        if d["finished"] and getattr(self, "_paths", None):
+            save_cfg(self._paths)
+            self._ssave(downloading=False)
+            self._paths = None
+        d["tune"] = getattr(self, "_tune", None)
+        return d
+
+    def setup_tune(self):
+        if getattr(self, "_tune", None) and self._tune.get("running"):
+            return self._tune
+        size = sum(os.path.getsize(p) for p in _model_parts(CFG["model"])) / 2**30
+        t = _setup.tune(_setup.detect(ROOT), size)
+        self._tune = {"running": True, "settings": t, "tries": [], "phase": "loading", "result": None, "error": None}
+        threading.Thread(target=self._tune_run, args=(t,), daemon=True).start()
+        return self._tune
+
+    def _tune_run(self, t):
+        st = self._tune
+        try:
+            for _ in range(5):
+                st["settings"], st["phase"] = t, "loading"
+                save_cfg(t)
+                self.server_stop()
+                self.server_start()
+                t0, ok = time.time(), False
+                while time.time() - t0 < 900:
+                    if self._healthy():
+                        ok = True
+                        break
+                    if self._proc is None or self._proc.poll() is not None:
+                        break
+                    time.sleep(1.5)
+                st["tries"].append({**t, "ok": ok})
+                if ok:
+                    break
+                self.server_stop()
+                t = _setup.lower(t)
+                if t is None:
+                    raise RuntimeError(L("Model không khởi động được kể cả với cấu hình thấp nhất. Xem data/server.log.",
+                                         "The model won't start even with the lowest settings. See data/server.log."))
+            else:
+                raise RuntimeError(L("Model không khởi động được. Xem data/server.log.", "The model won't start. See data/server.log."))
+            st["phase"] = "measuring"
+            r = self.benchmark()
+            if r.get("error"):
+                raise RuntimeError(r["error"])
+            st["result"], st["phase"] = r, "done"
+        except Exception as e:
+            st["error"], st["phase"] = str(e), "error"
+        finally:
+            st["running"] = False
+
+    def setup_finish(self, user, workdir):
+        changes = {"ten_nguoi_dung": (user or "").strip()[:40]}
+        if workdir:
+            try:
+                os.makedirs(workdir, exist_ok=True)
+                changes["thu_muc_lam_viec"] = workdir
+                self._files = FileTools(workdir)
+            except OSError as e:
+                return {"error": str(e)}
+        save_cfg(changes)
+        self._ssave(done=True, downloading=False)
+        return {"ok": True}
+
+
+def _model_parts(first):
+    """All files of a split GGUF (…-00001-of-00002.gguf), or just the file."""
+    m = re.search(r"-(\d+)-of-(\d+)\.gguf$", first or "")
+    if not m:
+        return [first] if first and os.path.isfile(first) else []
+    n, w = int(m.group(2)), len(m.group(1))
+    return [p for p in (first[:m.start()] + f"-{i:0{w}d}-of-{m.group(2)}.gguf" for i in range(1, n + 1)) if os.path.isfile(p)]
+
+
+class Api(SetupApi):
     def __init__(self):
         self._mem = Memory(DB_PATH)
         self._proc = None          # llama-server do app bật
@@ -295,6 +516,7 @@ class Api:
             "ten": CFG["ten"], "app_name": CFG["app_name"], "window_title": CFG.get("window_title", ""), "user": CFG.get("ten_nguoi_dung", ""), "port": CFG.get("port", 8080),
             "base": BASE, "effort": CFG.get("reasoning_effort_mac_dinh", "low"), "ctx": CFG.get("ctx", 131072),
             "workdir": self._files.root if self._files else None,
+            "needs_setup": needs_setup(),
             "lang": i18n.get_lang(), "avatar": CFG.get("avatar") or "qwen4-35b-a3b-desktop-ui-avatar.svg", "tagline": CFG.get("tagline", ""),
         }
 

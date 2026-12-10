@@ -25,6 +25,7 @@ import i18n
 from i18n import L
 
 # Không cho gọi từ xa: đổi cài đặt truy cập từ xa, khôi phục dữ liệu, mở hộp thoại trên máy chủ.
+# Also blocked: every setup_* method (downloads, config changes) is for the PC itself.
 BLOCKED = {"set_remote", "restore_data", "save_export", "backup_data", "get_remote"}
 
 SHIM = """<script>
@@ -190,7 +191,7 @@ class RemoteServer:
                     return self._send(401, b"{}", "application/json")
                 if path.startswith("/rpc/"):
                     name = path[5:]
-                    if name.startswith("_") or name in BLOCKED or not callable(getattr(srv.api, name, None)):
+                    if name.startswith(("_", "setup_")) or name in BLOCKED or not callable(getattr(srv.api, name, None)):
                         return self._send(403, json.dumps({"__error": L("Không dùng được từ xa", "Not available remotely")}).encode(), "application/json")
                     try:
                         args = json.loads(self._body() or b"[]")

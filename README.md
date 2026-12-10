@@ -12,6 +12,20 @@ This is an independent project. It is not made by or affiliated with Alibaba or 
 
 ## Features
 
+### First-run setup
+
+![The setup screen checking the graphics card, RAM, driver and free disk space](docs/setup.png)
+
+The first time you open the app, a five-step setup replaces the usual config editing:
+
+1. **Language.** English or Vietnamese. The setup switches language as soon as you pick one.
+2. **Your computer.** Reads the NVIDIA card, its memory, the driver version, RAM and free disk space, and says whether the model will fit.
+3. **Download.** Fetches Qwen4-35B-A3B UD-Q4_K_M with its vision add-on from Hugging Face ([unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF), about 34 GB) and the newest Windows CUDA build of llama.cpp from GitHub. If the connection drops or you close the app, the download picks up where it stopped. Every file is checked against its SHA-256 checksum. If you already have the model or llama.cpp, point the app at them and only the rest is downloaded.
+4. **Tune & test.** Picks the context size, the expert cache on the graphics card and the CPU thread count from your hardware, starts the model and runs a speed test. If the model fails to start, the app lowers the settings and tries again.
+5. **About you.** Your name for the greeting and the working folder.
+
+Run it again any time from **Settings → Model and setup**. Your chats and memories are not touched.
+
 ### Chat
 
 - Replies stream in as they are written. Markdown is rendered, including tables, lists and code blocks.
@@ -105,18 +119,17 @@ If `llama-server` crashes, for example after running out of VRAM, the app starts
 - Python 3.10 or newer ([python.org](https://www.python.org/downloads/); tick "Add python.exe to PATH" during setup)
 - An NVIDIA GPU with recent drivers. 12 GB of VRAM is the smallest tested for Qwen4-35B-A3B at Q4; 16 GB or more is more comfortable.
 - 32 GB of system RAM for the 35B model, since the experts that don't fit on the GPU stay in RAM
-- A CUDA build of llama.cpp's `llama-server.exe`
-- A GGUF model file
+- About 40 GB of free disk space and an internet connection for the first run
 
 On the author's machine (RTX 4070 12 GB, 32 GB RAM, Qwen4-35B-A3B UD-Q4_K_M, 128k context) the speed test measured about 68 tokens/s for writing and 700 tokens/s for reading with nothing else running. Speed drops a lot when other programs take the free RAM.
 
 ## Install
 
 1. Download the zip from [Releases](../../releases) and unzip it, or `git clone` this repository.
-2. Double-click **`install.bat`**. It creates a `.venv` folder, installs the Python packages and copies `config.example.json` to `config.json`.
-3. Get llama.cpp: download a Windows CUDA build from the [llama.cpp releases page](https://github.com/ggml-org/llama.cpp/releases) and unzip it, for example to `C:\llama.cpp`.
-4. Get the model: download a Q4 GGUF of Qwen4-35B-A3B from Hugging Face. Split files (`-00001-of-00002.gguf`) are fine; point the config at the first part.
-5. Open `config.json` in Notepad and set at least `llama_dir` and `model`. Then double-click **`run.bat`**.
+2. Double-click **`install.bat`**. It creates a `.venv` folder and installs the Python packages.
+3. Double-click **`run.bat`**. The setup screen opens and downloads everything else.
+
+You can still set things up by hand: put the paths to `llama-server.exe`'s folder and the model in `config.json` (see below) and the setup screen won't appear.
 
 ## config.json
 

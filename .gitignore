@@ -16,3 +16,9 @@ chay-tieu-tuyet.bat
 
 # Skills are personal
 /skills/
+
+# Downloaded by the setup screen
+/models/
+/llama.cpp/
+/downloads/
+mockup/

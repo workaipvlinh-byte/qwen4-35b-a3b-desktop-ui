@@ -33,6 +33,7 @@ async function init() {
   $("mascot").src = S.cfg.avatar || "qwen4-35b-a3b-desktop-ui-avatar.svg";
   document.body.style.setProperty("--host", JSON.stringify(appName.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "your-local-ai"));
   if (window.__REMOTE__) { S.cfg.base = location.origin; document.body.classList.add("remote"); }
+  else if (S.cfg.needs_setup) { openSetup(); return; }  // first run: no model or llama.cpp yet
   S.effort = load("effort") || S.cfg.effort;
   setMode(load("mode") || "chat");
   document.body.style.setProperty("--who", JSON.stringify((S.cfg.user || "you").toLowerCase()));

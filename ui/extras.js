@@ -126,6 +126,7 @@ $("langSel").onchange = async (e) => {
   setLang((r && r.lang) || e.target.value);
   location.reload();
 };
+$("btnSetup").onclick = () => openSetup(true);
 $("btnBackup").onclick = async () => {
   const r = await api.backup_data();
   if (r && r.path) toast(L(`Đã sao lưu vào <b>${escH(r.path)}</b>`, `Backed up to <b>${escH(r.path)}</b>`), 7000);

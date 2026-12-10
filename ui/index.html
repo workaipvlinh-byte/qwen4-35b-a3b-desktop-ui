@@ -220,6 +220,12 @@
         </div>
 
         <div class="set-card local-only">
+          <h3 data-en="Model and setup">Model và cài đặt</h3>
+          <p class="muted small" data-en="Checks your PC again, downloads anything missing and re-tunes the model settings. Your chats and memories are not touched.">Kiểm tra lại máy, tải phần còn thiếu và chỉnh lại thông số model. Không đụng tới cuộc chat và ký ức.</p>
+          <div class="set-btns"><button class="btn-ghost big" id="btnSetup" data-en="Run setup again">Chạy lại cài đặt</button></div>
+        </div>
+
+        <div class="set-card local-only">
           <h3 data-en="Backup and restore">Sao lưu và khôi phục</h3>
           <p class="muted small" data-en="Packs all chats, memories, projects and skills into one zip file. When you restore, your current data is backed up first, so nothing is lost.">Gói toàn bộ cuộc chat, ký ức, dự án và skill vào một file zip. Khôi phục thì dữ liệu hiện tại được tự sao lưu trước, không mất gì.</p>
           <div class="set-btns"><button class="btn-primary" id="btnBackup" data-en="Back up to file">Sao lưu ra file</button><button class="btn-ghost big" id="btnRestore" data-en="Restore from file…">Khôi phục từ file…</button></div>
@@ -280,5 +286,7 @@
 <script src="send.js"></script>
 <script src="attach.js"></script>
 <script src="extras.js"></script>
+<script src="setup.js"></script>
+<div id="setup" hidden></div>
 </body>
 </html>
