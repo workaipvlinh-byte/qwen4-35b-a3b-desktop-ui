@@ -121,7 +121,44 @@ class Skills:
             return {"ok": False, "result": L(f"Skill '{slug}' đang bị tắt.", f"Skill '{slug}' is turned off.")}
         st["used"][s["slug"]] = st["used"].get(s["slug"], 0) + 1
         self._save_state(st)
-        return {"ok": True, "result": f"SKILL {s['slug']}: {s['description']}\n\n{s['steps']}"}
+        return {"ok": True, "slug": s["slug"], "result": f"SKILL {s['slug']}: {s['description']}\n\n{s['steps']}"}
+
+    # ---- learning from corrections ----
+    def mark_used(self, conv_id, slug, at):
+        """Remember that this conversation followed `slug` when it had `at` messages."""
+        st = self._state()
+        conv = st.setdefault("conv", {})
+        conv.pop(str(conv_id), None)
+        conv[str(conv_id)] = {"slug": slug, "at": at}
+        if len(conv) > 200:  # keep the newest 200 conversations
+            st["conv"] = dict(list(conv.items())[-200:])
+        self._save_state(st)
+
+    def update_hint(self, conv_id, n_messages):
+        """Extra system text while a skill used in this chat is still recent (12 messages): if the user
+        corrects the result, the model offers to fold the correction into the skill."""
+        st = self._state()
+        rec = st.get("conv", {}).get(str(conv_id))
+        if not rec or n_messages - rec["at"] > 12:
+            return ""
+        s = self.get(rec["slug"])
+        if not s or s["slug"] in st.get("off", []):
+            return ""
+        cur = render(s["slug"], s["description"], s["steps"])[:4000]
+        slug = s["slug"]
+        return L(
+            f"\n\nTrong cuộc trò chuyện này bạn đã làm theo skill '{slug}'. Nếu tin nhắn mới nhất của người dùng "
+            "sửa, chê hoặc dặn thêm về kết quả của việc đó (ví dụ: ngắn hơn, sai chỗ này, lần sau nhớ...), hãy sửa kết quả "
+            f"trước, rồi cuối câu trả lời hỏi đúng một câu: có muốn cập nhật skill '{slug}' với điều vừa sửa không. "
+            f"Khi họ đồng ý, gọi save_skill với name '{slug}', giữ các bước cũ còn đúng, sửa hoặc thêm bước theo điều vừa học, "
+            "không tự bịa thêm yêu cầu. Nếu tin nhắn không liên quan tới việc đó thì bỏ qua đoạn này. "
+            f"Nội dung skill hiện tại:\n{cur}",
+            f"\n\nIn this conversation you followed the skill '{slug}'. If the user's latest message corrects, criticises "
+            "or adds a requirement to the result of that task (for example: shorter, this part is wrong, next time remember...), "
+            f"fix the result first, then end your reply with exactly one question: whether to update the skill '{slug}' "
+            f"with what was just corrected. When they agree, call save_skill with name '{slug}', keeping the steps that "
+            "are still right and changing or adding steps for what you learned; do not invent new requirements. If the message "
+            f"has nothing to do with that task, ignore this note. Current skill:\n{cur}")
 
     def plan_save(self, name, description, steps):
         slug = slugify(name)

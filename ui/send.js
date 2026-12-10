@@ -140,12 +140,12 @@ async function send() {
         const target = c.function.name === "search_files" ? `"${args.text || args.name_glob || ""}" ${L("trong", "in")} ${args.path || "."}` : (args.path || args.name || ".");
         const chip = addToolChip(el, c.function.name, target);
         scrollDown();
-        let r = await api.run_tool(c.function.name, c.function.arguments || "{}", false);
+        let r = await api.run_tool(c.function.name, c.function.arguments || "{}", false, S.conv);
         let status;
         if (r.need_approval) {
           chip.querySelector(".st").textContent = L("chờ bạn đồng ý…", "waiting for your approval…");
           const yes = await askApproval(c.function.name, r.preview);
-          if (yes) r = await api.run_tool(c.function.name, c.function.arguments || "{}", true);
+          if (yes) r = await api.run_tool(c.function.name, c.function.arguments || "{}", true, S.conv);
           else { r = { ok: false, result: L("Người dùng KHÔNG đồng ý thay đổi này. Đừng thử lại trừ khi họ yêu cầu.", "The user did NOT approve this change. Do not try again unless they ask.") }; status = L("bị từ chối", "denied"); }
         }
         finishToolChip(chip, r, status);

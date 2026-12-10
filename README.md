@@ -82,7 +82,7 @@ The search box in the sidebar looks through chat titles and every message as you
 
 ### Skills
 
-A skill is a Markdown file in `skills/` that describes a task step by step. The model sees the list of skills and opens one when a request matches. After it finishes a new kind of task well, it offers to save the steps as a skill, and you approve the file first. You can also write skills by hand on the **Skills** page. The format:
+A skill is a Markdown file in `skills/` that describes a task step by step. The model sees the list of skills and opens one when a request matches. After it finishes a new kind of task well, it offers to save the steps as a skill, and you approve the file first. Skills also get better with use. If you correct the result of a task that followed a skill ("too long", "next time, no question at the start"), the model fixes the result and then asks whether to fold that correction into the skill. If you say yes, it rewrites the steps and the approval box shows the current skill next to the new version; nothing changes until you approve. You can also write skills by hand on the **Skills** page. The format:
 
 ```markdown
 ---

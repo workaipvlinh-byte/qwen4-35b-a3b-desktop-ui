@@ -498,7 +498,7 @@ class Api(SetupApi):
     def tool_specs(self):
         return (tool_specs() if self._files else []) + skill_specs()
 
-    def run_tool(self, name, args_json, approved=False):
+    def run_tool(self, name, args_json, approved=False, conv_id=None):
         try:
             args = json.loads(args_json) if isinstance(args_json, str) and args_json.strip() else (args_json or {})
         except Exception:
@@ -507,6 +507,8 @@ class Api(SetupApi):
             args = {}
         if name == "use_skill":
             r = self._skills.use(args.get("name", ""))
+            if r.get("ok") and conv_id:
+                self._skills.mark_used(conv_id, r["slug"], len(self._mem.get_messages(conv_id)))
         elif name == "save_skill":
             n, d, s = args.get("name", ""), args.get("description", ""), args.get("steps", "")
             if not approved:
@@ -711,6 +713,7 @@ class Api(SetupApi):
                 "Before editing a file, call read_file so you copy the exact text to replace."
             )
         system += self._skills.index_for_prompt()
+        system += self._skills.update_hint(conv_id, len(self._mem.get_messages(conv_id)))
         system += L("\n\nLuôn viết bằng ngôn ngữ người dùng đang dùng (thường là tiếng Việt), kể cả câu ngắn "
                     "giữa các bước gọi công cụ. Đừng chen câu tiếng Anh.",
                     "\n\nAlways write in the language the user is using, including the short sentences "
