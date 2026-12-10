@@ -481,3 +481,7 @@ body.remote .local-only, body.remote #modeBtn, body.remote #navSettings { displa
 .su-nav { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 18px; margin-top: 18px; }
 #setup .ok { color: var(--ok); } #setup .bad { color: var(--bad); } #setup .warn { color: var(--warn); }
 @media (max-width: 760px) { .su-win { grid-template-columns: 1fr; } .su-side { display: none; } .su-main { padding: 24px 20px; } .su-grid2 { grid-template-columns: 1fr; } }
+.su-search { margin-top: 6px; font-family: var(--mono); font-size: 13px; }
+.su-search small { display: block; font-family: var(--font); color: var(--muted); margin-bottom: 4px; }
+.su-search div { display: flex; justify-content: space-between; color: var(--text-2); padding: 2px 0; }
+.su-search div.best { color: var(--ok); }

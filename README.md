@@ -21,7 +21,7 @@ The first time you open the app, a five-step setup replaces the usual config edi
 1. **Language.** English or Vietnamese. The setup switches language as soon as you pick one.
 2. **Your computer.** Reads the NVIDIA card, its memory, the driver version, RAM and free disk space, and says whether the model will fit.
 3. **Download.** Fetches Qwen4-35B-A3B UD-Q4_K_M with its vision add-on from Hugging Face ([unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF), about 34 GB) and the newest Windows CUDA build of llama.cpp from GitHub. If the connection drops or you close the app, the download picks up where it stopped. Every file is checked against its SHA-256 checksum. If you already have the model or llama.cpp, point the app at them and only the rest is downloaded.
-4. **Tune & test.** Picks the context size, the expert cache on the graphics card and the CPU thread count from your hardware, starts the model and runs a speed test. If the model fails to start, the app lowers the settings and tries again.
+4. **Tune & test.** Picks the context size and CPU thread count from your hardware, then looks for the fastest expert cache on the graphics card: it starts the model, measures the writing speed, and tries 1,000 MB more or less until the speed stops improving (at most 5 tries, a few minutes in all). If the model fails to start, the app lowers the settings and tries again. On the author's PC it settled on 4,000 MB, the same value found by hand.
 5. **About you.** Your name for the greeting and the working folder.
 
 Run it again any time from **Settings → Model and setup**. Your chats and memories are not touched.

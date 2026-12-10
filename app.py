@@ -366,32 +366,74 @@ class SetupApi:
         threading.Thread(target=self._tune_run, args=(t,), daemon=True).start()
         return self._tune
 
+    def _boot(self, t):
+        """Start llama-server with settings t; True once it answers, False if it dies or hangs."""
+        save_cfg(t)
+        self.server_stop()
+        self.server_start()
+        t0 = time.time()
+        while time.time() - t0 < 900:
+            if self._healthy():
+                return True
+            if self._proc is None or self._proc.poll() is not None:
+                break
+            time.sleep(1.5)
+        self.server_stop()
+        return False
+
+    def _gen_speed(self):
+        """Writing speed in tokens/s: one warm-up, then the mean of two fixed answers."""
+        q = [{"role": "user", "content": "Write about 200 words on why people keep notebooks. Only the text."}]
+        llm(q, max_tokens=120, kind="do-toc-do")  # pulls the experts this prompt needs into the cache
+        runs = [llm(q, max_tokens=250, temperature=0, kind="do-toc-do")["timings"]["predicted_per_second"] for _ in range(2)]
+        return round(sum(runs) / len(runs), 1)
+
     def _tune_run(self, t):
         st = self._tune
+        st["search"] = []
         try:
             for _ in range(5):
                 st["settings"], st["phase"] = t, "loading"
-                save_cfg(t)
-                self.server_stop()
-                self.server_start()
-                t0, ok = time.time(), False
-                while time.time() - t0 < 900:
-                    if self._healthy():
-                        ok = True
-                        break
-                    if self._proc is None or self._proc.poll() is not None:
-                        break
-                    time.sleep(1.5)
+                ok = self._boot(t)
                 st["tries"].append({**t, "ok": ok})
                 if ok:
                     break
-                self.server_stop()
                 t = _setup.lower(t)
                 if t is None:
                     raise RuntimeError(L("Model không khởi động được kể cả với cấu hình thấp nhất. Xem data/server.log.",
                                          "The model won't start even with the lowest settings. See data/server.log."))
             else:
                 raise RuntimeError(L("Model không khởi động được. Xem data/server.log.", "The model won't start. See data/server.log."))
+            if t["n_cpu_moe"]:  # part of the model lives in RAM: find the expert cache size that writes fastest
+                st["phase"] = "searching"
+                cap = _setup.detect(ROOT)["vram_mib"] - 2500
+                speed = {t["moe_cache_mib"]: self._gen_speed()}
+                st["search"].append({"cache": t["moe_cache_mib"], "speed": speed[t["moe_cache_mib"]]})
+                best, loaded = t["moe_cache_mib"], t["moe_cache_mib"]
+                for step in (_setup.CACHE_STEP, -_setup.CACHE_STEP):
+                    c = best + step
+                    while 0 <= c <= cap and len(st["search"]) < _setup.MAX_SEARCH:
+                        st["settings"] = {**t, "moe_cache_mib": c}
+                        if not self._boot(st["settings"]):
+                            st["search"].append({"cache": c, "speed": None})
+                            loaded = None  # a failed start leaves no model running
+                            break
+                        loaded = c
+                        speed[c] = self._gen_speed()
+                        st["search"].append({"cache": c, "speed": speed[c]})
+                        if speed[c] < speed[best] * 1.03:  # not clearly faster: stop going this way
+                            break
+                        best, c = c, c + step
+                    if best != t["moe_cache_mib"]:
+                        break  # going up helped, no need to try lower
+                t = {**t, "moe_cache_mib": best}
+                st["settings"], st["best"] = t, best
+                if loaded != best:
+                    st["phase"] = "loading"
+                    if not self._boot(t):
+                        raise RuntimeError(L("Model không khởi động lại được. Xem data/server.log.", "The model won't restart. See data/server.log."))
+                else:
+                    save_cfg(t)
             st["phase"] = "measuring"
             r = self.benchmark()
             if r.get("error"):

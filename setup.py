@@ -29,6 +29,9 @@ GIB = 2 ** 30
 # Assumption, not measured on many PCs: room the model needs on top of its file size
 # (context cache, Windows, the app). 6 GiB worked on a 12 GB card + 32 GB RAM.
 HEADROOM_GIB = 6
+# Expert-cache search: step between tries and the most tries (each one restarts the model).
+CACHE_STEP = 1000
+MAX_SEARCH = 5
 
 # The one model this app is built and tuned for, same files as on the author's PC.
 QUANT = "UD-Q4_K_M"
