@@ -150,7 +150,10 @@ function agentCfg(kind) {
   const out = Math.min(32768, Math.floor(ctx / 4));
   if (kind === "pi") return JSON.stringify({ providers: { "llama-cpp": {
     baseUrl: base, api: "openai-completions", apiKey: "local",
-    models: [{ id: AGENT_MODEL, name: "Qwen4-35B-A3B (local)", contextWindow: ctx, maxTokens: out }] } } }, null, 2);
+    models: [{ id: AGENT_MODEL, name: "Qwen4-35B-A3B (local)", contextWindow: ctx, maxTokens: out,
+      input: ["text", "image"], reasoning: true,
+      // the chat template accepts low, high and xhigh only
+      thinkingLevelMap: { minimal: null, low: "low", medium: null, high: "high", xhigh: "xhigh" } }] } } }, null, 2);
   return JSON.stringify({ $schema: "https://opencode.ai/config.json", provider: { "llama.cpp": {
     npm: "@ai-sdk/openai-compatible", name: "llama.cpp (local)", options: { baseURL: base },
     models: { [AGENT_MODEL]: { name: "Qwen4-35B-A3B (local)", limit: { context: ctx, output: out } } } } } }, null, 2);
