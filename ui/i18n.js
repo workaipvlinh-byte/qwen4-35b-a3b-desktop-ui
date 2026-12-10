@@ -2,7 +2,10 @@
 // English comes from data-en* attributes / second argument. LANG is set from get_config() in init().
 let LANG = (function () { try { return localStorage.getItem("lang") === "vi" ? "vi" : "en"; } catch (e) { return "en"; } })();
 
-function L(vi, en) { return LANG === "vi" ? vi : en; }
+// Assistant name: the source strings say "Tiểu Tuyết"; it is swapped for cfg.ten at runtime.
+let AI_NAME = "Tiểu Tuyết";
+const _nm = (s) => (typeof s === "string" && AI_NAME !== "Tiểu Tuyết" ? s.split("Tiểu Tuyết").join(AI_NAME) : s);
+function L(vi, en) { return _nm(LANG === "vi" ? vi : en); }
 const LOC = () => L("vi-VN", "en-US");
 
 function setLang(lang) {
@@ -21,6 +24,16 @@ function swapText(el, text) {
       return;
     }
   }
+}
+
+// Swap the assistant name in static text and attributes (after the language pass).
+function applyName(root = document) {
+  if (AI_NAME === "Tiểu Tuyết") return;
+  const w = document.createTreeWalker(root.body || root, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue.includes("Tiểu Tuyết")) n.nodeValue = _nm(n.nodeValue);
+  root.querySelectorAll("[placeholder],[title],[aria-label]").forEach((el) => {
+    for (const a of ["placeholder", "title", "aria-label"]) { const v = el.getAttribute(a); if (v && v.includes("Tiểu Tuyết")) el.setAttribute(a, _nm(v)); }
+  });
 }
 
 function applyI18n(root = document) {

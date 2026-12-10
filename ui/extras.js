@@ -75,7 +75,7 @@ async function renderSearch() {
 /* ===== Nút dưới câu trả lời: Word, PDF ===== */
 function convTitle() {
   const el = document.querySelector(`.conv[data-id="${S.conv}"] .t`);
-  return el ? el.textContent : "Tiểu Tuyết";
+  return el ? el.textContent : (S.cfg && (S.cfg.app_name || S.cfg.ten)) || "chat";
 }
 function downloadB64(name, b64) {
   const a = document.createElement("a");

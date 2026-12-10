@@ -75,6 +75,11 @@ def labels():
             "write_file": L("Ghi file", "Write file"), "edit_file": L("Sửa file", "Edit file")}
 
 
+# Extensions that Windows can run or that auto-run; writing one always needs the user's approval.
+RUN_EXT = {".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta", ".exe", ".com",
+           ".scr", ".msi", ".lnk", ".url", ".reg", ".py", ".pyw", ".sh", ".jar", ".dll", ".cpl", ".inf", ".scf"}
+
+
 class ToolError(Exception):
     pass
 
@@ -105,6 +110,12 @@ class FileTools:
     def rel(self, full):
         r = os.path.relpath(full, self.root)
         return "." if r == "." else r.replace("\\", "/")
+
+    def _is_risky(self, full):
+        """Files that can run code or change tool settings: always ask, even when the file is new."""
+        parts = self.rel(full).split("/")
+        return (os.path.splitext(full)[1].lower() in RUN_EXT
+                or any(p.startswith(".") and p not in (".", "..") for p in parts))
 
     def _is_secret(self, path):
         name = os.path.basename(path).lower()
@@ -217,7 +228,7 @@ class FileTools:
             with open(f, encoding="utf-8", errors="replace") as fh:
                 old = fh.read()
         return {"path": self.rel(f), "exists": exists, "old": old, "new": content,
-                "need_approval": exists}
+                "need_approval": exists or self._is_risky(f)}
 
     def do_write(self, path, content):
         f = self.resolve(path)

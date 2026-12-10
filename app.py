@@ -1,6 +1,6 @@
-"""Tiểu Tuyết: a local AI chat app (Qwen via llama.cpp) with long-term memory.
+"""Local Studio for Qwen4-35B-A3B: a local AI chat app (llama.cpp) with long-term memory.
 
-Run:  .venv\\Scripts\\pythonw.exe app.py   (or double-click chay-tieu-tuyet.bat)
+Run:  .venv\\Scripts\\pythonw.exe app.py   (or double-click run.bat)
 """
 import io
 import json
@@ -44,23 +44,33 @@ except FileNotFoundError:
 
 # Defaults so a config with missing keys still works.
 for _k, _v in {
-    "ten": "Tiểu Tuyết", "ten_nguoi_dung": "", "thu_muc_lam_viec": "", "llama_dir": r"C:\llama.cpp",
+    "ten": "Qwen", "app_name": "", "window_title": "", "ten_nguoi_dung": "", "thu_muc_lam_viec": "", "llama_dir": r"C:\llama.cpp",
     "model": "", "mmproj": "", "port": 8080, "ctx": 131072, "n_cpu_moe": 33, "moe_cache_mib": 4000,
     "threads": 6, "reasoning_effort_mac_dinh": "low", "so_tin_nhan_gan_nhat": 30, "so_ky_uc_dua_vao": 8,
-    "avatar": "avatar.svg", "tagline": "",
+    "avatar": "local-studio-avatar.svg", "tagline": "",
 }.items():
     if CFG.get(_k) is None:
         CFG[_k] = _v
 if not CFG.get("ten"):
-    CFG["ten"] = "Tiểu Tuyết"
+    CFG["ten"] = "Qwen"
+if not CFG.get("app_name"):
+    CFG["app_name"] = "Local Studio"
+import remote as _remote
+_remote.APP_NAME = CFG.get("window_title") or CFG["app_name"]
+APP_SLUG = re.sub(r"[^a-z0-9]+", "-", CFG["app_name"].lower()).strip("-") or "local-studio"
 if not CFG.get("thu_muc_lam_viec"):
-    CFG["thu_muc_lam_viec"] = os.path.join(os.path.expanduser("~"), "Documents", "Tieu Tuyet")
+    CFG["thu_muc_lam_viec"] = os.path.join(os.path.expanduser("~"), "Documents", "Local Studio")
     try:
         os.makedirs(CFG["thu_muc_lam_viec"], exist_ok=True)
     except OSError as e:
         print("workdir error", e)
 
 BASE = f"http://127.0.0.1:{CFG['port']}"
+# Older installs keep their database name; new installs use app.db.
+DB_PATH = os.path.join(DATA, "tieu-tuyet.db")
+if not os.path.exists(DB_PATH):
+    DB_PATH = os.path.join(DATA, "app.db")
+DB_NAMES = ("app.db", "tieu-tuyet.db")  # names accepted inside a backup zip
 
 
 def user_name():
@@ -73,7 +83,7 @@ def system_prompt():
     sp = (CFG.get("system_prompt") or "").strip()
     if sp:
         return sp
-    ten = CFG.get("ten") or "Tiểu Tuyết"
+    ten = CFG.get("ten") or "Qwen"
     return L(
         f"Bạn tên là {ten}, trợ lý AI cá nhân. Bạn là AI LOCAL, chạy hoàn toàn trên máy tính của người dùng, "
         "dùng mô hình mã nguồn mở Qwen4-35B-A3B của Alibaba qua llama.cpp. Bạn không chạy trên cloud, không cần internet, "
@@ -196,7 +206,7 @@ def llm(messages, max_tokens=400, temperature=0.3, think=False, kind="ngam", cac
 
 class Api:
     def __init__(self):
-        self._mem = Memory(os.path.join(DATA, "tieu-tuyet.db"))
+        self._mem = Memory(DB_PATH)
         self._proc = None          # llama-server do app bật
         self._window = None
         self._bench_running = False
@@ -286,10 +296,10 @@ class Api:
     # ---------------- thông tin chung ----------------
     def get_config(self):
         return {
-            "ten": CFG.get("ten", "Tiểu Tuyết"), "user": CFG.get("ten_nguoi_dung", ""), "port": CFG.get("port", 8080),
+            "ten": CFG["ten"], "app_name": CFG["app_name"], "window_title": CFG.get("window_title", ""), "user": CFG.get("ten_nguoi_dung", ""), "port": CFG.get("port", 8080),
             "base": BASE, "effort": CFG.get("reasoning_effort_mac_dinh", "low"), "ctx": CFG.get("ctx", 131072),
             "workdir": self._files.root if self._files else None,
-            "lang": i18n.get_lang(), "avatar": CFG.get("avatar", "avatar.svg"), "tagline": CFG.get("tagline", ""),
+            "lang": i18n.get_lang(), "avatar": CFG.get("avatar") or "local-studio-avatar.svg", "tagline": CFG.get("tagline", ""),
         }
 
     # ---------------- llama-server ----------------
@@ -681,7 +691,7 @@ class Api:
             data = export.to_docx(md, title) if fmt == "docx" else export.to_pdf(md, title)
         except Exception as e:
             return {"error": L(f"Không xuất được: {e}", f"Export failed: {e}")}
-        name = re.sub(r"[^\w\- ]+", "", (title or "tieu-tuyet"), flags=re.U).strip()[:50] or "tieu-tuyet"
+        name = re.sub(r"[^\w\- ]+", "", (title or APP_SLUG), flags=re.U).strip()[:50] or APP_SLUG
         return {"name": f"{name}.{fmt}", "b64": base64.b64encode(data).decode()}
 
     def save_export(self, name, b64):
@@ -769,7 +779,7 @@ class Api:
             dst.close()
             buf = io.BytesIO()
             with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-                z.write(tmp, "tieu-tuyet.db")
+                z.write(tmp, "app.db")
                 for fn in ("settings.json", "skills_state.json"):
                     fp = os.path.join(DATA, fn)
                     if os.path.isfile(fp):
@@ -778,12 +788,12 @@ class Api:
                 for fn in os.listdir(sk):
                     if fn.endswith(".md"):
                         z.write(os.path.join(sk, fn), "skills/" + fn)
-                z.writestr("tieu-tuyet-backup.txt", L(f"Sao lưu Tiểu Tuyết lúc {time.strftime('%Y-%m-%d %H:%M')}\n",
-                                                             f"Tiểu Tuyết backup made {time.strftime('%Y-%m-%d %H:%M')}\n"))
+                z.writestr("backup.txt", L(f"Sao lưu {CFG['app_name']} lúc {time.strftime('%Y-%m-%d %H:%M')}\n",
+                                           f"{CFG['app_name']} backup made {time.strftime('%Y-%m-%d %H:%M')}\n"))
         finally:
             if os.path.exists(tmp):
                 os.remove(tmp)
-        return self.save_export(L("tieu-tuyet-saoluu-", "tieu-tuyet-backup-") + f"{time.strftime('%Y%m%d-%H%M')}.zip",
+        return self.save_export(APP_SLUG + L("-saoluu-", "-backup-") + f"{time.strftime('%Y%m%d-%H%M')}.zip",
                                 base64.b64encode(buf.getvalue()).decode())
 
     def restore_data(self):
@@ -794,10 +804,11 @@ class Api:
         path = r[0] if isinstance(r, (list, tuple)) else r
         try:
             with zipfile.ZipFile(path) as z:
-                if "tieu-tuyet.db" not in z.namelist():
-                    return {"error": L("File này không phải bản sao lưu của Tiểu Tuyết", "This file is not a Tiểu Tuyết backup")}
-                z.extract("tieu-tuyet.db", os.path.join(DATA, "_restore"))
-                test = sqlite3.connect(os.path.join(DATA, "_restore", "tieu-tuyet.db"))
+                dbn = next((n for n in DB_NAMES if n in z.namelist()), None)
+                if not dbn:
+                    return {"error": L(f"File này không phải bản sao lưu của {CFG['app_name']}", f"This file is not a {CFG['app_name']} backup")}
+                z.extract(dbn, os.path.join(DATA, "_restore"))
+                test = sqlite3.connect(os.path.join(DATA, "_restore", dbn))
                 test.execute("SELECT COUNT(*) FROM messages").fetchone()
                 test.close()
                 # tự sao lưu dữ liệu hiện tại trước khi thay
@@ -806,7 +817,7 @@ class Api:
                 with self._mem.lock:
                     self._mem.db.backup(dst)
                 dst.close()
-                src = sqlite3.connect(os.path.join(DATA, "_restore", "tieu-tuyet.db"))
+                src = sqlite3.connect(os.path.join(DATA, "_restore", dbn))
                 with self._mem.lock:
                     src.backup(self._mem.db)
                 src.close()
@@ -890,7 +901,7 @@ class Api:
 def main():
     api = Api()
     win = webview.create_window(
-        CFG["ten"], url=os.path.join(ROOT, "ui", "index.html"), js_api=api,
+        CFG.get("window_title") or CFG["app_name"], url=os.path.join(ROOT, "ui", "index.html"), js_api=api,
         width=1280, height=840, min_size=(900, 600), background_color="#0b0d12",
         text_select=True,  # cho bôi đen, copy chữ
     )

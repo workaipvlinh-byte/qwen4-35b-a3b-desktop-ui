@@ -31,7 +31,7 @@ def _pdf(raw):
         if t:
             parts.append(L(f"--- Trang {i} ---\n{t}", f"--- Page {i} ---\n{t}"))
     if not parts:
-        raise ValueError(L("PDF này là ảnh scan, không có lớp chữ. Chụp màn hình từng trang rồi thả ảnh vào thì Tiểu Tuyết đọc được.",
+        raise ValueError(L("PDF này là ảnh scan, không có lớp chữ. Chụp màn hình từng trang rồi thả ảnh vào thì AI đọc được.",
                            "This PDF is a scanned image with no text layer. Take a screenshot of each page and drop the images in instead."))
     return "\n\n".join(parts), len(r.pages)
 
@@ -85,7 +85,7 @@ def extract(name: str, b64: str) -> dict:
         else:
             text = _decode_text(raw)
             if text.count("�") > len(text) // 50:
-                return {"ok": False, "error": L(f"File .{ext} không phải dạng chữ, Tiểu Tuyết chưa đọc được.",
+                return {"ok": False, "error": L(f"File .{ext} không phải dạng chữ, AI chưa đọc được.",
                                                     f"This .{ext} file isn't text, so it can't be read yet.")}
     except ValueError as e:
         return {"ok": False, "error": str(e)}

@@ -73,7 +73,7 @@ function askApproval(name, p) {
   return new Promise((resolve) => {
     const m = $("approve");
     const isSkill = name === "save_skill";
-    $("apTitle").textContent = isSkill ? (p.exists ? L("Tiểu Tuyết muốn sửa skill", "Tiểu Tuyết wants to edit a skill") : L("Tiểu Tuyết muốn lưu skill mới", "Tiểu Tuyết wants to save a new skill")) : name === "edit_file" ? L("Tiểu Tuyết muốn sửa file", "Tiểu Tuyết wants to edit a file") : L("Tiểu Tuyết muốn ghi đè file", "Tiểu Tuyết wants to overwrite a file");
+    $("apTitle").textContent = isSkill ? (p.exists ? L("Tiểu Tuyết muốn sửa skill", "Tiểu Tuyết wants to edit a skill") : L("Tiểu Tuyết muốn lưu skill mới", "Tiểu Tuyết wants to save a new skill")) : name === "edit_file" ? L("Tiểu Tuyết muốn sửa file", "Tiểu Tuyết wants to edit a file") : p.exists ? L("Tiểu Tuyết muốn ghi đè file", "Tiểu Tuyết wants to overwrite a file") : L("Tiểu Tuyết muốn tạo file chạy được, xem kỹ trước khi đồng ý", "Tiểu Tuyết wants to create a runnable file. Check it before you allow it");
     $("apPath").textContent = p.path;
     $("apOld").textContent = (p.old || "").slice(0, 4000) || L("(trống)", "(empty)");
     $("apNew").textContent = (p.new || "").slice(0, 4000) || L("(trống)", "(empty)");

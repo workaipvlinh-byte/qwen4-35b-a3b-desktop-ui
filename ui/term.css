@@ -30,7 +30,7 @@ body.term #viewChat {
   box-shadow: 0 18px 50px rgba(0,0,0,.55);
 }
 body.term #viewChat::before {
-  content: var(--who, "you") "@tieu-tuyet: " var(--wd, "~");
+  content: var(--who, "you") "@" var(--host, "local-studio") ": " var(--wd, "~");
   display: block; flex: none; padding: 7px 14px; font-size: 12.5px; color: var(--text-2);
   background: #1b1b1b; border-bottom: 1px solid var(--line-2);
 }
@@ -62,7 +62,7 @@ body.term .top { background: transparent; }
 body.term .msgs { gap: 14px; }
 body.term .msg.user { align-self: stretch; max-width: none; }
 body.term .msg.user .bubble { background: none; border: 0; padding: 0; border-radius: 0; color: var(--text); }
-body.term .msg.user .bubble::before { content: var(--who, "you") "@tieu-tuyet:~$ "; color: var(--ice); font-weight: 600; }
+body.term .msg.user .bubble::before { content: var(--who, "you") "@" var(--host, "local-studio") ":~$ "; color: var(--ice); font-weight: 600; }
 body.term .msg.ai { grid-template-columns: 1fr; gap: 0; border-left: 1px solid var(--line-2); padding-left: 14px; margin-left: 2px; }
 body.term .msg.ai .av { display: none; }
 body.term .msg.ai .md { color: var(--text); }

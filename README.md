@@ -1,4 +1,4 @@
-# Tiểu Tuyết
+# Local Studio for Qwen4-35B-A3B
 
 A desktop chat app for running a large language model on your own Windows PC. It talks to [llama.cpp](https://github.com/ggml-org/llama.cpp) on `127.0.0.1`, keeps your chats and memories in a local SQLite file, and makes no calls to cloud APIs.
 
@@ -6,19 +6,21 @@ It was built around **Qwen4-35B-A3B** (a mixture-of-experts model), which runs w
 
 The interface is in English and Vietnamese. Switch in **Settings → Language**.
 
+This is an independent project. It is not made by or affiliated with Alibaba or the Qwen team; "Qwen" is used only to say which model the app was built for.
+
 ## What it does
 
 - Chat with reasoning levels. Low, Medium, High and Ultra map to llama.cpp's `--reasoning-effort`.
 - Long-term memory. Things you state directly ("remember that I…") are saved right away. Facts the app picks up on its own wait in a "considering" list until they come up again in another chat, and are dropped after 14 days if they don't. Memories are sorted into profile, projects and reminders, and a contradiction updates the old memory instead of adding a second one.
 - Auto-compaction. When a chat passes 30 messages or half the context window, older messages are folded into a short summary in the background. A meter under the input box shows how much context is in use, and the **Summarize** button compacts on demand.
 - Attachments. Drag and drop, paste, or pick files: PDF (text layer), Word `.docx`, Excel `.xlsx`, plain text and code, and images (sent to the vision projector if you configure one).
-- File tools. The model can list, search, read and create files inside one working folder. Editing an existing file always asks you first. Deleting is not possible.
+- File tools. The model can list, search, read and create files inside one working folder. Editing an existing file, or creating a file that can run (`.bat`, `.ps1`, `.exe`, `.js` and similar) or one inside a dot-folder such as `.vscode`, always asks you first. Deleting is not possible.
 - Projects. Group chats under a project with its own instructions and subfolder.
 - Search across all chats (accent-insensitive).
 - Export any reply to Word or PDF.
 - Skills. Save a repeatable procedure as a Markdown file and call it by name later. Two examples ship in `examples/skills/`.
 - Back up and restore everything to one zip file. Restoring keeps a copy of the current database first.
-- Remote access. Open the app from a laptop or phone in a browser, protected by a password. It works on your home network, or from anywhere over [Tailscale](https://tailscale.com/) without opening a port on your router.
+- Remote access. Open the app from a laptop or phone in a browser, protected by a password. After 5 wrong passwords in a row, sign-in locks for 30 seconds, doubling each time up to 15 minutes. It works on your home network, or from anywhere over [Tailscale](https://tailscale.com/) without opening a port on your router.
 - Auto-restart. If llama-server crashes (for example after running out of VRAM), the app starts it again, up to 3 times in 10 minutes.
 
 ## Requirements
@@ -44,9 +46,11 @@ On the author's machine (RTX 4070 12 GB, 32 GB RAM, Qwen4-35B-A3B UD-Q4_K_M, 128
 
 | Key | Meaning |
 |---|---|
-| `ten` | The assistant's name shown in the app |
+| `app_name` | Short app name in the sidebar |
+| `window_title` | Window and browser tab title |
+| `ten` | The assistant's name, used in its replies and in the interface (default `Qwen`) |
 | `ten_nguoi_dung` | Your name, used in the greeting (optional) |
-| `thu_muc_lam_viec` | The only folder the model may read and write. Empty means `Documents\Tieu Tuyet` |
+| `thu_muc_lam_viec` | The only folder the model may read and write. Empty means `Documents\Local Studio` |
 | `llama_dir` | Folder that contains `llama-server.exe` |
 | `model` | Full path to the `.gguf` file |
 | `mmproj` | Vision projector file, for image input (optional) |

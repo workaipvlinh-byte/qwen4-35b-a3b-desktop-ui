@@ -23,12 +23,18 @@ async function init() {
   api = window.pywebview.api;
   S.cfg = await api.get_config();
   setLang(S.cfg.lang || "en");
+  AI_NAME = S.cfg.ten || AI_NAME;
   applyI18n();
+  applyName();
+  const appName = S.cfg.app_name || S.cfg.ten || "Local Studio";
+  document.title = S.cfg.window_title || appName;
+  document.querySelector(".brand-name").textContent = appName;
   $("brandSub").textContent = S.cfg.tagline || L("AI LOCAL", "Local AI");
-  $("mascot").src = S.cfg.avatar || "avatar.svg";
+  $("mascot").src = S.cfg.avatar || "local-studio-avatar.svg";
+  document.body.style.setProperty("--host", JSON.stringify(appName.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "local-studio"));
   if (window.__REMOTE__) { S.cfg.base = location.origin; document.body.classList.add("remote"); }
   S.effort = load("effort") || S.cfg.effort;
-  setMode(load("mode") || "term");
+  setMode(load("mode") || "chat");
   document.body.style.setProperty("--who", JSON.stringify((S.cfg.user || "you").toLowerCase()));
   document.body.style.setProperty("--wd", JSON.stringify(S.cfg.workdir ? "~/" + S.cfg.workdir.split(/[\\/]/).pop() : "~"));
   if (S.cfg.workdir) {
@@ -103,7 +109,7 @@ function renderBoot() {
   const row = (k, v) => `<span class="m">${k.padEnd(8)}</span>${v}
 `;
   $("boot").innerHTML =
-    `<span class="k">Tiểu Tuyết</span> · ${escH(c.tagline || L("AI LOCAL chạy trên máy bạn", "Local AI running on your computer"))}
+    `<span class="k">${escH(AI_NAME)}</span> · ${escH(c.tagline || L("AI LOCAL chạy trên máy bạn", "Local AI running on your computer"))}
 
 ` +
     row("model", `Qwen4-35B-A3B Q4_K_M · context ${Math.round((c.ctx || 0) / 1024)}k`) +
@@ -203,7 +209,7 @@ function addUser(text) {
 function addAI() {
   const d = document.createElement("div");
   d.className = "msg ai";
-  d.innerHTML = `<div class="av"><img src="${escH((S.cfg && S.cfg.avatar) || "avatar.svg")}" alt=""></div><div class="body"><details class="think" hidden><summary>${L("Suy nghĩ", "Thinking")}</summary><div class="tx"></div></details><div class="tools"></div><div class="md"></div><div class="acts" hidden><button class="copy" type="button" data-c>Copy</button><button class="copy" type="button" data-x="docx" title="${L("Lưu câu trả lời ra file Word", "Save this answer as a Word file")}">Word</button><button class="copy" type="button" data-x="pdf" title="${L("Lưu câu trả lời ra file PDF", "Save this answer as a PDF file")}">PDF</button></div></div>`;
+  d.innerHTML = `<div class="av"><img src="${escH((S.cfg && S.cfg.avatar) || "local-studio-avatar.svg")}" alt=""></div><div class="body"><details class="think" hidden><summary>${L("Suy nghĩ", "Thinking")}</summary><div class="tx"></div></details><div class="tools"></div><div class="md"></div><div class="acts" hidden><button class="copy" type="button" data-c>Copy</button><button class="copy" type="button" data-x="docx" title="${L("Lưu câu trả lời ra file Word", "Save this answer as a Word file")}">Word</button><button class="copy" type="button" data-x="pdf" title="${L("Lưu câu trả lời ra file PDF", "Save this answer as a PDF file")}">PDF</button></div></div>`;
   d.querySelector("[data-c]").onclick = (e) => copyText(d._raw || "", e.currentTarget);
   wireActs(d);
   $("msgs").appendChild(d); return d;
