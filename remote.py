@@ -3,8 +3,8 @@
 - Serves the same ui/ over HTTP plus a small shim: api.xxx() in the browser
   becomes POST /rpc/xxx to this computer.
 - /v1/* is forwarded to llama-server (127.0.0.1), streaming included, so the other device never sees llama-server.
-- Until signed in, only the password page is shown. Wrong passwords are checked one at a time, each is delayed
-  1 second, and after 5 in a row sign-in is locked for 30 s, doubling each time up to 15 minutes.
+- Until signed in, only the password page is shown. Each device gets one try per second,
+  and after 5 wrong passwords in a row that device is locked out for 30 s, doubling each time up to 15 minutes.
 - Nothing goes out to the internet: only devices that can reach this port (same home network or Tailscale) can open it.
 """
 import hashlib
@@ -90,8 +90,7 @@ class RemoteServer:
         self.sessions = {}
         self.salt = self.hash = None
         self._login_lock = threading.Lock()
-        self._fails = 0
-        self._locked_until = 0.0
+        self._fails = {}  # client address -> [wrong attempts in a row, locked until]
 
     @property
     def running(self):
@@ -153,20 +152,26 @@ class RemoteServer:
                 path = self.path.split("?")[0]
                 if path == "/login":
                     pw = parse_qs(self._body().decode("utf-8", "replace")).get("pw", [""])[0]
-                    with srv._login_lock:  # one attempt at a time, so parallel guessing gains nothing
-                        wait = srv._locked_until - time.time()
-                        if wait > 0:
-                            return self._send(429, login_page(L(f"Nhập sai nhiều lần. Thử lại sau {int(wait) + 1} giây",
-                                                                f"Too many wrong passwords. Try again in {int(wait) + 1} s")),
-                                              "text/html; charset=utf-8")
-                        ok = srv.hash and hmac.compare_digest(hash_pw(pw, srv.salt)[1], srv.hash)
-                        if not ok:
-                            time.sleep(1)
-                            srv._fails += 1
-                            if srv._fails >= MAX_FAILS:
-                                srv._locked_until = time.time() + min(900, 30 * 2 ** (srv._fails - MAX_FAILS))
-                            return self._send(200, login_page(L("Sai mật khẩu", "Wrong password")), "text/html; charset=utf-8")
-                        srv._fails, srv._locked_until = 0, 0.0
+                    ip = self.client_address[0]
+                    with srv._login_lock:  # per device: one attempt at a time, lockout after repeated failures
+                        rec = srv._fails.setdefault(ip, [0, 0.0])
+                        wait = rec[1] - time.time()
+                        if wait <= 0:
+                            ok = srv.hash and hmac.compare_digest(hash_pw(pw, srv.salt)[1], srv.hash)
+                            if ok:
+                                srv._fails.pop(ip, None)
+                            else:
+                                rec[0] += 1
+                                if rec[0] >= MAX_FAILS:
+                                    rec[1] = time.time() + min(900, 30 * 2 ** (rec[0] - MAX_FAILS))
+                                rec[1] = max(rec[1], time.time() + 1)  # at least 1 s between tries from this device
+                    if wait > 0:
+                        return self._send(429, login_page(L(f"Nhập sai nhiều lần. Thử lại sau {int(wait) + 1} giây",
+                                                            f"Too many wrong passwords. Try again in {int(wait) + 1} s")),
+                                          "text/html; charset=utf-8")
+                    if not ok:
+                        time.sleep(1)  # outside the lock, so one device can't stall the others
+                        return self._send(200, login_page(L("Sai mật khẩu", "Wrong password")), "text/html; charset=utf-8")
                     tok = secrets.token_urlsafe(24)
                     srv.sessions[tok] = time.time() + 30 * 86400
                     return self._send(302, b"", headers={

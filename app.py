@@ -54,12 +54,12 @@ for _k, _v in {
 if not CFG.get("ten"):
     CFG["ten"] = "Qwen"
 if not CFG.get("app_name"):
-    CFG["app_name"] = "Local Studio"
+    CFG["app_name"] = "Your Local AI"
 import remote as _remote
 _remote.APP_NAME = CFG.get("window_title") or CFG["app_name"]
 APP_SLUG = re.sub(r"[^a-z0-9]+", "-", CFG["app_name"].lower()).strip("-") or "local-studio"
 if not CFG.get("thu_muc_lam_viec"):
-    CFG["thu_muc_lam_viec"] = os.path.join(os.path.expanduser("~"), "Documents", "Local Studio")
+    CFG["thu_muc_lam_viec"] = os.path.join(os.path.expanduser("~"), "Documents", CFG["app_name"])
     try:
         os.makedirs(CFG["thu_muc_lam_viec"], exist_ok=True)
     except OSError as e:
@@ -217,11 +217,7 @@ class Api:
         except Exception as e:
             print("maintain error", e)
         sk_dir = os.path.join(ROOT, "skills")
-        if not os.path.isdir(sk_dir):  # first run: start with the example skills
-            os.makedirs(sk_dir)
-            ex = os.path.join(ROOT, "examples", "skills")
-            for fn in (os.listdir(ex) if os.path.isdir(ex) else []):
-                shutil.copy2(os.path.join(ex, fn), sk_dir)
+        os.makedirs(sk_dir, exist_ok=True)
         self._skills = Skills(sk_dir, os.path.join(DATA, "skills_state.json"))
         self._settings = self._load_settings()
         self._remote = RemoteServer(self, os.path.join(ROOT, "ui"), CFG["port"])

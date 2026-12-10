@@ -26,7 +26,7 @@ async function init() {
   AI_NAME = S.cfg.ten || AI_NAME;
   applyI18n();
   applyName();
-  const appName = S.cfg.app_name || S.cfg.ten || "Local Studio";
+  const appName = S.cfg.app_name || S.cfg.ten || "Your Local AI";
   document.title = S.cfg.window_title || appName;
   document.querySelector(".brand-name").textContent = appName;
   $("brandSub").textContent = S.cfg.tagline || L("AI LOCAL", "Local AI");

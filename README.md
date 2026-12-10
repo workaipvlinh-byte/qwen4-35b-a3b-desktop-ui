@@ -1,56 +1,133 @@
 # Local Studio for Qwen4-35B-A3B
 
-A desktop chat app for running a large language model on your own Windows PC. It talks to [llama.cpp](https://github.com/ggml-org/llama.cpp) on `127.0.0.1`, keeps your chats and memories in a local SQLite file, and makes no calls to cloud APIs.
+A Windows desktop app for chatting with a large language model that runs on your own PC. It drives [llama.cpp](https://github.com/ggml-org/llama.cpp)'s `llama-server` on `127.0.0.1`, keeps chats and memories in a local SQLite file, and makes no calls to cloud APIs.
 
-It was built around **Qwen4-35B-A3B** (a mixture-of-experts model), which runs well on a single 12–16 GB NVIDIA card because only about 3B parameters are active per token. Any GGUF model that llama.cpp can serve should work.
+![Local Studio: a chat with a table answer, the sidebar with history, memory, skills and settings](docs/screenshot.png)
 
-The interface is in English and Vietnamese. Switch in **Settings → Language**.
+The app was built around **Qwen4-35B-A3B**, a mixture-of-experts model that runs well on a single 12–16 GB NVIDIA card because only about 3B of its parameters are active per token. Other GGUF models that llama.cpp can serve should also work. The sidebar shows the name "Your Local AI" and the assistant calls itself Qwen; both can be changed in `config.json`.
+
+The interface comes in English and Vietnamese (**Settings → Language**).
 
 This is an independent project. It is not made by or affiliated with Alibaba or the Qwen team; "Qwen" is used only to say which model the app was built for.
 
-## What it does
+## Features
 
-- Chat with reasoning levels. Low, Medium, High and Ultra map to llama.cpp's `--reasoning-effort`.
-- Long-term memory. Things you state directly ("remember that I…") are saved right away. Facts the app picks up on its own wait in a "considering" list until they come up again in another chat, and are dropped after 14 days if they don't. Memories are sorted into profile, projects and reminders, and a contradiction updates the old memory instead of adding a second one.
-- Auto-compaction. When a chat passes 30 messages or half the context window, older messages are folded into a short summary in the background. A meter under the input box shows how much context is in use, and the **Summarize** button compacts on demand.
-- Attachments. Drag and drop, paste, or pick files: PDF (text layer), Word `.docx`, Excel `.xlsx`, plain text and code, and images (sent to the vision projector if you configure one).
-- File tools. The model can list, search, read and create files inside one working folder. Editing an existing file, or creating a file that can run (`.bat`, `.ps1`, `.exe`, `.js` and similar) or one inside a dot-folder such as `.vscode`, always asks you first. Deleting is not possible.
-- Projects. Group chats under a project with its own instructions and subfolder.
-- Search across all chats (accent-insensitive).
-- Export any reply to Word or PDF.
-- Skills. Save a repeatable procedure as a Markdown file and call it by name later. Two examples ship in `examples/skills/`.
-- Back up and restore everything to one zip file. Restoring keeps a copy of the current database first.
-- Remote access. Open the app from a laptop or phone in a browser, protected by a password. After 5 wrong passwords in a row, sign-in locks for 30 seconds, doubling each time up to 15 minutes. It works on your home network, or from anywhere over [Tailscale](https://tailscale.com/) without opening a port on your router.
-- Auto-restart. If llama-server crashes (for example after running out of VRAM), the app starts it again, up to 3 times in 10 minutes.
+### Chat
+
+- Replies stream in as they are written. Markdown is rendered, including tables, lists and code blocks.
+- Pick how hard the model thinks before answering: **Low**, **Medium**, **High** or **Ultra**. The levels map to llama.cpp's `reasoning_effort` (`low`, `medium`, `high`, `xhigh`). The model's reasoning is folded under "Thinking" above each answer, and you can open it.
+- Under every answer: **Copy**, **Word** and **PDF** buttons, the writing speed in tokens per second, and how many memories were used.
+- **Stop model** / **Start model** in the top bar frees or reloads the GPU memory. The app starts the model on launch.
+- Two looks: the normal chat view and a terminal-style view. The button at the top right switches between them.
+- The token counter in the sidebar adds up everything the model has read and written, in total and for today.
+
+### Long-term memory
+
+The **Memory** page keeps what the assistant knows about you between chats, even after a restart. Relevant memories are added to each message automatically.
+
+- When you say something directly ("remember that I…", "from now on…"), it is saved at once.
+- When the app picks up a fact on its own, the fact waits under **Considering**. It becomes a real memory if it comes up again in a different chat, and it is dropped after 14 days if it doesn't.
+- Memories are sorted into **Profile** (who you are, your preferences), **Projects** (ongoing work) and **To-dos** (things with a due date). To-dos due within 7 days are passed to the model so it can remind you.
+- Project memories unused for 90 days, and overdue to-dos, move to **Fading** instead of being deleted.
+- If you contradict an old memory, the old one is updated rather than kept next to a new one.
+- You can add memories by hand, confirm the ones under Considering, move them between groups, or delete them. File contents you attach are never stored as memories.
+
+### Long chats and auto-compaction
+
+- A meter under the input box shows how much of the context window the chat uses, for example `2.6k / 131k`. It turns amber at 60% and red at 85%.
+- When a chat passes 30 messages, or its text grows past half the context window, older messages are folded into a short summary in the background after the reply finishes. The summary keeps goals, decisions, numbers, file names and open tasks, so the model still knows what was agreed.
+- **Summarize** next to the meter compacts on demand and keeps only the last 4 messages in full.
+
+### Attachments
+
+- Click the paperclip, drag files onto the window, or paste an image with Ctrl+V. Up to 10 files per message, 60 MB each.
+- Supported: PDF with a text layer, Word `.docx` (tables included), Excel `.xlsx` (up to 3,000 rows per sheet), plain text and code files (`.txt`, `.md`, `.csv`, `.json`, `.py`, `.js` and more), and images.
+- Images are scaled down to 1,600 px and sent to the model's vision projector (set `mmproj` in the config). They are used for that message only and are not stored in the chat history.
+- Scanned PDFs have no text layer, and the app tells you to send screenshots of the pages instead. Old `.doc`, `.xls` and `.ppt` files are not supported.
+- Text extracted from files is capped at about 200,000 characters per message.
+
+### Working with files
+
+The model can work inside one folder that you choose (`thu_muc_lam_viec`) and cannot see anything outside it.
+
+- It can list folders, search file names and contents, read files, create folders and write files.
+- A dialog asks for your approval before it edits or overwrites an existing file, and before it creates any file that is not plain text or data. Allowed without asking: `.md`, `.txt`, `.csv`, `.tsv`, `.json`, `.yaml`, `.yml`, `.xml`, `.log`, `.srt`, `.vtt`, `.css`. Scripts and programs such as `.bat`, `.ps1`, `.exe` or `.js`, and anything inside a dot-folder like `.vscode`, always need approval.
+- It cannot delete anything. Files that look like secrets (`.env`, `*.key`, `*.pem`, names containing "secret" or "credential", databases) are off limits.
+
+### Projects
+
+Group chats under a project from the selector in the sidebar. Each project has a name, an optional subfolder of the working folder, and its own instructions that the model follows in every chat of that project ("always answer in formal English", "prices are in EUR"). Deleting a project keeps its chats.
+
+### Search
+
+The search box in the sidebar looks through chat titles and every message as you type. It ignores accents, so `cafe` finds `café`. Click a result to open that chat.
+
+### Export
+
+**Word** and **PDF** under any answer save it as a `.docx` or `.pdf`, keeping headings, lists, bold text, tables and code blocks. The PDF uses Arial, so accented and Vietnamese text render correctly.
+
+### Skills
+
+A skill is a Markdown file in `skills/` that describes a task step by step. The model sees the list of skills and opens one when a request matches. After it finishes a new kind of task well, it offers to save the steps as a skill, and you approve the file first. You can also write skills by hand on the **Skills** page. The format:
+
+```markdown
+---
+name: meeting-notes
+description: Turn raw meeting notes into minutes with decisions and action items
+---
+1. ...
+2. ...
+```
+
+### Speed test
+
+The **Speed test** page runs a fixed prompt and shows the writing and reading speed, your GPU, the model file, VRAM and RAM use, and a history of past runs.
+
+### Backup and restore
+
+**Settings → Back up to file** saves all chats, memories, projects, summaries, skills and settings into one zip. **Restore from file** checks the zip first and saves a copy of your current database in `data/` before replacing anything. Remote-access settings on the current machine are kept.
+
+### Remote access from a laptop or phone
+
+1. In **Settings → Open from a laptop or phone**, set a password of at least 8 characters and turn it on. Windows may ask to let the app through the firewall.
+2. The app lists the addresses to open. `192.168.x.x` works on the same Wi-Fi. For access from anywhere, install [Tailscale](https://tailscale.com/) on both devices with the same account and use the `100.x.x.x` address. You don't need to open a port on your router.
+3. Open the address in a browser and sign in. The PC has to be on with the app open.
+
+Remote sessions can chat, attach files and export. They cannot change remote settings, back up or restore. Passwords are stored hashed and sessions last 30 days. Each device gets one try per second, and after 5 wrong passwords in a row that device is locked out for 30 seconds, doubling each time up to 15 minutes.
+
+### Recovery
+
+If `llama-server` crashes, for example after running out of VRAM, the app starts it again (up to 3 times in 10 minutes) and shows a notice.
 
 ## Requirements
 
 - Windows 10 or 11
-- Python 3.10 or newer ([python.org](https://www.python.org/downloads/), tick "Add python.exe to PATH")
-- An NVIDIA GPU with recent drivers. 12 GB VRAM is the minimum tested for Qwen4-35B-A3B at Q4; 16 GB or more is more comfortable.
-- 32 GB of system RAM for the 35B model (the experts that don't fit on the GPU live in RAM)
+- Python 3.10 or newer ([python.org](https://www.python.org/downloads/); tick "Add python.exe to PATH" during setup)
+- An NVIDIA GPU with recent drivers. 12 GB of VRAM is the smallest tested for Qwen4-35B-A3B at Q4; 16 GB or more is more comfortable.
+- 32 GB of system RAM for the 35B model, since the experts that don't fit on the GPU stay in RAM
 - A CUDA build of llama.cpp's `llama-server.exe`
 - A GGUF model file
 
-On the author's machine (RTX 4070 12 GB, 32 GB RAM, Qwen4-35B-A3B UD-Q4_K_M, 128k context) the in-app benchmark measured about 68 tokens/s for generation and 700 tokens/s for reading the prompt with nothing else running. Speed drops sharply when other programs eat the free RAM.
+On the author's machine (RTX 4070 12 GB, 32 GB RAM, Qwen4-35B-A3B UD-Q4_K_M, 128k context) the speed test measured about 68 tokens/s for writing and 700 tokens/s for reading with nothing else running. Speed drops a lot when other programs take the free RAM.
 
 ## Install
 
-1. Download this repository (green **Code** button → **Download ZIP**) and unzip it, or `git clone` it.
+1. Download the zip from [Releases](../../releases) and unzip it, or `git clone` this repository.
 2. Double-click **`install.bat`**. It creates a `.venv` folder, installs the Python packages and copies `config.example.json` to `config.json`.
-3. Get llama.cpp: download a Windows CUDA release from [the llama.cpp releases page](https://github.com/ggml-org/llama.cpp/releases) and unzip it, e.g. to `C:\llama.cpp`.
-4. Get a model. For Qwen4-35B-A3B, download a Q4 GGUF from Hugging Face. Split files (`-00001-of-00002.gguf`) are fine; point the config at the first part.
-5. Open `config.json` in Notepad and set at least `llama_dir` and `model`. Then double-click **`run.bat`** and press **Start model** in the top bar.
+3. Get llama.cpp: download a Windows CUDA build from the [llama.cpp releases page](https://github.com/ggml-org/llama.cpp/releases) and unzip it, for example to `C:\llama.cpp`.
+4. Get the model: download a Q4 GGUF of Qwen4-35B-A3B from Hugging Face. Split files (`-00001-of-00002.gguf`) are fine; point the config at the first part.
+5. Open `config.json` in Notepad and set at least `llama_dir` and `model`. Then double-click **`run.bat`**.
 
 ## config.json
 
 | Key | Meaning |
 |---|---|
-| `app_name` | Short app name in the sidebar |
+| `app_name` | Name in the sidebar (default `Your Local AI`) |
 | `window_title` | Window and browser tab title |
-| `ten` | The assistant's name, used in its replies and in the interface (default `Qwen`) |
+| `ten` | The assistant's name, used in its replies and the interface (default `Qwen`) |
+| `tagline` | Line under the name in the sidebar |
 | `ten_nguoi_dung` | Your name, used in the greeting (optional) |
-| `thu_muc_lam_viec` | The only folder the model may read and write. Empty means `Documents\Local Studio` |
+| `thu_muc_lam_viec` | The only folder the model may read and write. Empty means `Documents\Your Local AI` |
 | `llama_dir` | Folder that contains `llama-server.exe` |
 | `model` | Full path to the `.gguf` file |
 | `mmproj` | Vision projector file, for image input (optional) |
@@ -63,23 +140,15 @@ On the author's machine (RTX 4070 12 GB, 32 GB RAM, Qwen4-35B-A3B UD-Q4_K_M, 128
 | `so_tin_nhan_gan_nhat` | How many recent messages to keep before compacting |
 | `so_ky_uc_dua_vao` | How many memories to include with each message |
 | `system_prompt` | Your own system prompt. Leave it out to use the built-in one for the current language |
-| `avatar`, `tagline` | Avatar image inside `ui/` and the line under the app name (optional) |
+| `avatar` | Avatar image file inside `ui/` |
 
 ## How much context can I use?
 
-Qwen4-35B-A3B was trained for up to about 1M tokens, so the 128k default comes from how much memory the cache needs. Only one in four layers keeps a full attention cache, which keeps the KV cache small. Estimated from the model's metadata (not measured): about 2.5 GB at 128k, 5 GB at 256k and 20 GB at 1M. Also keep reading speed in mind: at 500–700 tokens/s, a full 1M-token prompt would take more than 25 minutes before the first word of the answer.
-
-## Using it from another device
-
-1. In **Settings → Open from a laptop or phone**, set a password (8 characters or more) and turn it on. Windows may ask to allow the app through the firewall.
-2. The app lists the addresses to use. `192.168.x.x` works on the same Wi-Fi. Install Tailscale on both devices with the same account to get a `100.x.x.x` address that works from anywhere.
-3. Open that address in a browser and log in. The PC must be on and the app open.
-
-Remote sessions can chat, attach files and export, but cannot change remote settings, back up or restore.
+Qwen4-35B-A3B was trained for up to about 1M tokens. The 128k default comes from how much memory the cache needs. Only one layer in four keeps a full attention cache, so the KV cache stays small: estimated from the model's metadata (not measured), about 2.5 GB at 128k, 5 GB at 256k and 20 GB at 1M. Reading speed is the other limit. At 500–700 tokens/s, a full 1M-token prompt would take over 25 minutes before the first word of the answer.
 
 ## Where your data lives
 
-Everything is under `data/` next to the app: the SQLite database (chats, memories, projects, summaries), `settings.json` and the llama-server log. Nothing leaves the machine unless you turn on remote access.
+Everything is in `data/` next to the app: the SQLite database with chats, memories, projects and summaries, `settings.json`, and the llama-server log. Nothing leaves the machine unless you turn on remote access.
 
 ## License
 

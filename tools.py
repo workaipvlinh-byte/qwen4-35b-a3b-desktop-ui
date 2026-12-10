@@ -75,9 +75,8 @@ def labels():
             "write_file": L("Ghi file", "Write file"), "edit_file": L("Sửa file", "Edit file")}
 
 
-# Extensions that Windows can run or that auto-run; writing one always needs the user's approval.
-RUN_EXT = {".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta", ".exe", ".com",
-           ".scr", ".msi", ".lnk", ".url", ".reg", ".py", ".pyw", ".sh", ".jar", ".dll", ".cpl", ".inf", ".scf"}
+# Plain text/data files the model may create without asking. Any other type needs approval.
+SAFE_EXT = {".md", ".txt", ".csv", ".tsv", ".json", ".yaml", ".yml", ".xml", ".log", ".srt", ".vtt", ".css"}
 
 
 class ToolError(Exception):
@@ -97,6 +96,8 @@ class FileTools:
 
     def resolve(self, rel):
         rel = (rel or ".").strip().strip('"').strip("'")
+        if ":" in (rel[2:] if re.match(r"^[a-zA-Z]:", rel) else rel):  # NTFS alternate data streams
+            raise ToolError(L(f"Bị chặn: đường dẫn không hợp lệ '{rel}'.", f"Blocked: invalid path '{rel}'."))
         if os.path.isabs(rel) or re.match(r"^[a-zA-Z]:", rel):
             full = os.path.abspath(rel)
         else:
@@ -112,9 +113,11 @@ class FileTools:
         return "." if r == "." else r.replace("\\", "/")
 
     def _is_risky(self, full):
-        """Files that can run code or change tool settings: always ask, even when the file is new."""
+        """Only plain text/data files may be created without asking. Everything else (scripts, programs,
+        unknown types, files in dot-folders) needs the user's approval, even when the file is new."""
         parts = self.rel(full).split("/")
-        return (os.path.splitext(full)[1].lower() in RUN_EXT
+        name = os.path.basename(full).rstrip(". ")  # Windows drops trailing dots/spaces on disk
+        return (os.path.splitext(name)[1].lower() not in SAFE_EXT
                 or any(p.startswith(".") and p not in (".", "..") for p in parts))
 
     def _is_secret(self, path):
