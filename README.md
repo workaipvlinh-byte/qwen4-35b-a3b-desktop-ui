@@ -93,7 +93,7 @@ The **Speed test** page runs a fixed prompt and shows the writing and reading sp
 2. The app lists the addresses to open. `192.168.x.x` works on the same Wi-Fi. For access from anywhere, install [Tailscale](https://tailscale.com/) on both devices with the same account and use the `100.x.x.x` address. You don't need to open a port on your router.
 3. Open the address in a browser and sign in. The PC has to be on with the app open.
 
-Remote sessions can chat, attach files and export. They cannot change remote settings, back up or restore. Passwords are stored hashed and sessions last 30 days. Each device gets one try per second, and after 5 wrong passwords in a row that device is locked out for 30 seconds, doubling each time up to 15 minutes.
+Remote sessions can chat, attach files and export. They cannot change remote settings, back up or restore. Passwords are stored hashed and sessions last 30 days. Each device gets one try per second, and after 5 wrong passwords in a row that device is locked out for 30 seconds, doubling each time up to 15 minutes. More than 20 wrong passwords in one minute across all devices pauses sign-in for everyone until that minute is over.
 
 ### Recovery
 

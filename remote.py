@@ -5,6 +5,7 @@
 - /v1/* is forwarded to llama-server (127.0.0.1), streaming included, so the other device never sees llama-server.
 - Until signed in, only the password page is shown. Each device gets one try per second,
   and after 5 wrong passwords in a row that device is locked out for 30 s, doubling each time up to 15 minutes.
+  More than 20 wrong passwords in a minute from all devices together pauses sign-in until that minute ends.
 - Nothing goes out to the internet: only devices that can reach this port (same home network or Tailscale) can open it.
 """
 import hashlib
@@ -46,6 +47,7 @@ button{background:#7cc7ff;color:#08111c;font-weight:600;border:0;cursor:pointer}
 
 APP_NAME = "Local Studio"  # set by app.py from config
 MAX_FAILS = 5
+GLOBAL_FAILS_PER_MIN = 20  # all devices together; stops guessing spread over many addresses
 
 
 def _esc(t):
@@ -91,6 +93,7 @@ class RemoteServer:
         self.salt = self.hash = None
         self._login_lock = threading.Lock()
         self._fails = {}  # client address -> [wrong attempts in a row, locked until]
+        self._recent = []  # times of wrong attempts in the last minute, from any device
 
     @property
     def running(self):
@@ -154,14 +157,21 @@ class RemoteServer:
                     pw = parse_qs(self._body().decode("utf-8", "replace")).get("pw", [""])[0]
                     ip = self.client_address[0]
                     with srv._login_lock:  # per device: one attempt at a time, lockout after repeated failures
+                        now = time.time()
+                        srv._recent = [t for t in srv._recent if now - t < 60]
+                        if len(srv._fails) > 1000:  # forget devices whose lockout has ended
+                            srv._fails = {k: v for k, v in srv._fails.items() if v[1] > now}
                         rec = srv._fails.setdefault(ip, [0, 0.0])
-                        wait = rec[1] - time.time()
+                        wait = rec[1] - now
+                        if len(srv._recent) >= GLOBAL_FAILS_PER_MIN:
+                            wait = max(wait, 60 - (now - srv._recent[0]))
                         if wait <= 0:
                             ok = srv.hash and hmac.compare_digest(hash_pw(pw, srv.salt)[1], srv.hash)
                             if ok:
                                 srv._fails.pop(ip, None)
                             else:
                                 rec[0] += 1
+                                srv._recent.append(time.time())
                                 if rec[0] >= MAX_FAILS:
                                     rec[1] = time.time() + min(900, 30 * 2 ** (rec[0] - MAX_FAILS))
                                 rec[1] = max(rec[1], time.time() + 1)  # at least 1 s between tries from this device
