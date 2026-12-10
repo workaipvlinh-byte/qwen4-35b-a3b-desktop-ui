@@ -102,6 +102,7 @@ function wireActs(el) {
 async function refreshSettings() {
   const s = S.settings = await api.get_settings();
   $("langSel").value = s.lang || (S.cfg && S.cfg.lang) || LANG;
+  renderAgents();
   if (!window.__REMOTE__) {
     $("rmPort").value = s.remote.port; $("rmOn").checked = s.remote.on;
     $("rmPw").placeholder = s.remote.has_pw ? L("để trống nếu giữ mật khẩu cũ", "leave empty to keep the current one") : L("đặt mật khẩu", "set a password");
@@ -141,3 +142,25 @@ $("btnRestore").onclick = async () => {
   S.conv = null; store("conv"); $("btnNew").click();
   await refreshProjects(); await refreshConvs(); await refreshMemories(); await refreshSkills();
 };
+
+/* ===== Dùng với Pi / OpenCode ===== */
+const AGENT_MODEL = "qwen4-35b-a3b";
+function agentCfg(kind) {
+  const base = ((S.cfg && S.cfg.base) || "http://127.0.0.1:8080") + "/v1", ctx = (S.cfg && S.cfg.ctx) || 131072;
+  const out = Math.min(32768, Math.floor(ctx / 4));
+  if (kind === "pi") return JSON.stringify({ providers: { "llama-cpp": {
+    baseUrl: base, api: "openai-completions", apiKey: "local",
+    models: [{ id: AGENT_MODEL, name: "Qwen4-35B-A3B (local)", contextWindow: ctx, maxTokens: out }] } } }, null, 2);
+  return JSON.stringify({ $schema: "https://opencode.ai/config.json", provider: { "llama.cpp": {
+    npm: "@ai-sdk/openai-compatible", name: "llama.cpp (local)", options: { baseURL: base },
+    models: { [AGENT_MODEL]: { name: "Qwen4-35B-A3B (local)", limit: { context: ctx, output: out } } } } } }, null, 2);
+}
+function renderAgents() {
+  const base = ((S.cfg && S.cfg.base) || "http://127.0.0.1:8080") + "/v1", ctx = (S.cfg && S.cfg.ctx) || 131072;
+  $("agentInfo").innerHTML = `<code>${escH(base)}</code> · <code>${AGENT_MODEL}</code> · context <code>${Math.round(ctx / 1024)}k</code>`;
+  $("agentFiles").innerHTML = L(
+    `Pi: dán vào <code>%USERPROFILE%\\.pi\\agent\\models.json</code>, rồi gõ <code>/model</code> trong Pi để chọn. OpenCode: dán vào <code>opencode.json</code> ở thư mục dự án (hoặc <code>%USERPROFILE%\\.config\\opencode\\opencode.json</code>), rồi chọn model bằng <code>/models</code>. File đã có sẵn nội dung thì chỉ ghép phần provider vào.`,
+    `Pi: paste into <code>%USERPROFILE%\\.pi\\agent\\models.json</code>, then type <code>/model</code> in Pi to pick it. OpenCode: paste into <code>opencode.json</code> in your project folder (or <code>%USERPROFILE%\\.config\\opencode\\opencode.json</code>), then pick the model with <code>/models</code>. If the file already has settings, merge in just the provider part.`);
+}
+$("btnCopyPi").onclick = (e) => copyText(agentCfg("pi"), e.currentTarget);
+$("btnCopyOc").onclick = (e) => copyText(agentCfg("opencode"), e.currentTarget);

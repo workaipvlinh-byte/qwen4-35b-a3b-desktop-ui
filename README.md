@@ -109,6 +109,15 @@ The **Speed test** page runs a fixed prompt and shows the writing and reading sp
 
 Remote sessions can chat, attach files and export. They cannot change remote settings, back up or restore. Passwords are stored hashed and sessions last 30 days. Each device gets one try per second, and after 5 wrong passwords in a row that device is locked out for 30 seconds, doubling each time up to 15 minutes. More than 20 wrong passwords in one minute across all devices pauses sign-in for everyone until that minute is over.
 
+### Use with Pi or OpenCode
+
+Coding agents that run in a terminal, such as [Pi](https://pi.dev) and [OpenCode](https://opencode.ai), can use the model this app runs. The app installs and tunes the model; the agent does the coding. Keep the model on, open **Settings → Use with Pi or OpenCode** and copy the settings for your agent. They already carry this PC's address and context size.
+
+- **Pi:** paste into `%USERPROFILE%\.pigent\models.json`, then pick the model with `/model`.
+- **OpenCode:** paste into `opencode.json` in your project (or `%USERPROFILE%\.config\opencode\opencode.json`), then pick it with `/models`.
+
+If the file already has settings, merge in just the provider part. The app and the agent share one model, so while one is answering the other waits. The server only listens on this PC (`127.0.0.1`), so the agent has to run here too.
+
 ### Recovery
 
 If `llama-server` crashes, for example after running out of VRAM, the app starts it again (up to 3 times in 10 minutes) and shows a notice.
