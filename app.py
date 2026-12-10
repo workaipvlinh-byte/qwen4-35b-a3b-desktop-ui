@@ -1161,6 +1161,27 @@ class Api(SetupApi):
         return self._mem.list_benchmarks()
 
 
+def drop_stale_ui_cache(storage):
+    """WebView2 may keep serving old copies of ui/*.js and *.css after the app is updated in place.
+    When any UI file changed since the last start, clear only the HTTP and code caches
+    (chats, settings and local storage are untouched)."""
+    ui = os.path.join(ROOT, "ui")
+    stamp = ";".join(f"{f}:{os.path.getsize(os.path.join(ui, f))}:{int(os.path.getmtime(os.path.join(ui, f)))}"
+                     for f in sorted(os.listdir(ui)) if os.path.isfile(os.path.join(ui, f)))
+    stamp_file = os.path.join(storage, "ui_stamp.txt")
+    try:
+        with open(stamp_file, encoding="utf-8") as f:
+            if f.read() == stamp:
+                return
+    except OSError:
+        pass
+    for sub in ("Cache", "Code Cache"):
+        shutil.rmtree(os.path.join(storage, "EBWebView", "Default", sub), ignore_errors=True)
+    os.makedirs(storage, exist_ok=True)
+    with open(stamp_file, "w", encoding="utf-8") as f:
+        f.write(stamp)
+
+
 def main():
     api = Api()
     win = webview.create_window(
@@ -1176,6 +1197,7 @@ def main():
             api.server_stop()
 
     win.events.closing += on_closing
+    drop_stale_ui_cache(os.path.join(DATA, "webview"))
     # private_mode=False để giao diện nhớ lựa chọn (Fast/Deep, cuộc chat đang mở) giữa các lần mở app.
     webview.start(http_server=True, debug="--debug" in sys.argv, private_mode=False,
                   storage_path=os.path.join(DATA, "webview"))

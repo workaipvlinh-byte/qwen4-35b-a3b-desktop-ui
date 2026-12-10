@@ -38,7 +38,8 @@ button { cursor: pointer; }
 ::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-track { background: transparent; }
 
-.app { display: grid; grid-template-columns: 264px 1fr; height: 100vh; }
+.app { display: grid; grid-template-columns: 264px 1fr; height: 100vh; height: 100dvh; }
+.nav-btn, .side-backdrop { display: none; }
 
 /* ---------- Thanh bên ---------- */
 .side {
@@ -227,6 +228,7 @@ button { cursor: pointer; }
 .btn-primary { border: 0; background: var(--ice); color: #06121c; font-weight: 650; border-radius: 10px; padding: 8px 18px; white-space: nowrap; }
 .btn-primary:hover { background: #b3e2ff; }
 .btn-primary:disabled { opacity: .45; cursor: default; }
+.btn-ghost:disabled { opacity: .4; cursor: default; pointer-events: none; }
 
 .mem-add { display: flex; gap: 8px; margin-bottom: 10px; }
 .mem-add input, .mem-filter {
@@ -485,3 +487,35 @@ body.remote .local-only, body.remote #modeBtn, body.remote #navSettings { displa
 .su-search small { display: block; font-family: var(--font); color: var(--muted); margin-bottom: 4px; }
 .su-search div { display: flex; justify-content: space-between; color: var(--text-2); padding: 2px 0; }
 .su-search div.best { color: var(--ok); }
+
+/* ---------- Phone: the sidebar becomes a slide-in menu ---------- */
+@media (max-width: 760px) {
+  .app { grid-template-columns: 1fr; }
+  .side {
+    position: fixed; z-index: 60; top: 0; bottom: 0; left: 0; width: min(300px, 86vw);
+    transform: translateX(-102%); transition: transform .22s ease-out; overflow-y: auto;
+    box-shadow: 0 0 40px rgba(0,0,0,.5);
+  }
+  body.nav-open .side { transform: none; }
+  .side-backdrop { position: fixed; inset: 0; z-index: 55; background: rgba(0,0,0,.5); }
+  body.nav-open .side-backdrop { display: block; }
+  .nav-btn {
+    display: grid; place-items: center; flex: none; width: 38px; height: 38px; margin-left: -6px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text);
+  }
+  .nav-btn svg { width: 20px; height: 20px; }
+  .top { gap: 10px; padding: 8px 12px; }
+  .server { font-size: 13px; }
+  #srvText { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .workdir { display: none !important; }
+  .msgs { padding: 18px 14px 10px; gap: 18px; }
+  .composer { padding: 6px 10px 12px; }
+  .composer textarea, .side-search, input, select { font-size: 16px; }  /* stops iPhone zooming in on focus */
+  .empty h1 { font-size: 24px; }
+  .mascot { width: 96px; height: 96px; }
+  .page { padding: 18px 14px; }
+  .page-head { flex-direction: column; gap: 12px; }
+  .gauges { grid-template-columns: 1fr; }
+  .mem-tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .mem-tabs button { white-space: nowrap; }
+}

@@ -64,6 +64,8 @@ async function init() {
 function bindUI() {
   $("btnNew").onclick = () => { S.conv = null; store("conv"); setCtx(0); $("msgs").innerHTML = ""; showEmpty(true); showView("chat"); markActive(); $("input").focus(); };
   document.querySelectorAll(".nav-item").forEach((b) => (b.onclick = () => showView(b.dataset.view)));
+  $("navBtn").onclick = () => document.body.classList.toggle("nav-open");
+  $("sideBackdrop").onclick = () => document.body.classList.remove("nav-open");
   $("effortSeg").querySelectorAll("button").forEach((b) => (b.onclick = () => setEffort(b.dataset.e)));
   $("composer").onsubmit = (e) => { e.preventDefault(); send(); };
   const ta = $("input");
@@ -90,6 +92,7 @@ function showView(v) {
   $("viewSettings").hidden = v !== "settings";
   if (v === "settings") refreshSettings();
   document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
+  document.body.classList.remove("nav-open");  // phone: picking a page closes the menu
   if (v === "memory") refreshMemories();
   if (v === "bench") refreshBench();
   if (v === "skills") refreshSkills();
@@ -104,6 +107,7 @@ function setMode(m) {
   document.body.classList.toggle("term", m === "term"); store("mode", m);
   const b = $("modeBtn"); if (b) b.textContent = m === "term" ? ">_ terminal" : "◐ chat";
   $("input").placeholder = m === "term" ? L("giao việc cho Tiểu Tuyết…  (Enter chạy, Shift+Enter xuống dòng)", "give Tiểu Tuyết a task…  (Enter to run, Shift+Enter for a new line)") : L("Nhắn cho Tiểu Tuyết…  (Enter để gửi, Shift+Enter xuống dòng)", "Message Tiểu Tuyết…  (Enter to send, Shift+Enter for a new line)");
+  if (matchMedia("(max-width: 760px)").matches) $("input").placeholder = $("input").placeholder.split("  (")[0];  // phone: keys hint doesn't apply
 }
 function renderBoot() {
   const c = S.cfg || {}, sk = S.skills ? S.skills.filter((x) => x.enabled).length : 0;
@@ -120,7 +124,11 @@ function renderBoot() {
     `
 <span class="y">${escH(greeting())}.</span> ${L("Gõ việc cần làm bên dưới.", "Type what you need below.")}`;
 }
-function autosize() { const t = $("input"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 220) + "px"; }
+function autosize() {
+  const s = $("scroll"), atEnd = s.scrollHeight - s.scrollTop - s.clientHeight < 140;
+  const t = $("input"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 220) + "px";
+  if (atEnd) s.scrollTop = s.scrollHeight;
+}
 let greetTimer = 0;
 function showEmpty(on) {
   $("empty").hidden = !on;
@@ -137,7 +145,7 @@ function showEmpty(on) {
 }
 function greeting() {
   const n = (S.cfg && S.cfg.user) || "", h = new Date().getHours();
-  const part = h >= 5 && h < 12 ? "Good morning" : h >= 12 && h < 18 ? "Good afternoon" : "Good evening";
+  const part = h >= 5 && h < 12 ? L("Chào buổi sáng", "Good morning") : h >= 12 && h < 18 ? L("Chào buổi chiều", "Good afternoon") : L("Chào buổi tối", "Good evening");
   return n ? `${part}, ${n}` : part;
 }
 function scrollDown(force) { const s = $("scroll"); if (force || s.scrollHeight - s.scrollTop - s.clientHeight < 140) s.scrollTop = s.scrollHeight; }
@@ -396,6 +404,15 @@ async function refreshBench() {
   const rows = await api.list_benchmarks();
   $("benchHist").innerHTML = rows.length ? rows.map((r) => `<tr><td>${new Date(r.created * 1000).toLocaleString(LOC())}</td><td>${r.gen_tok_s} tok/s</td><td>${r.prompt_tok_s} tok/s</td><td>${(r.vram_mb / 1024).toFixed(1)} GB</td><td>${r.ram_gb ?? "–"} GB</td></tr>`).join("")
     : `<tr><td colspan="5" style="color:var(--muted)">${L("Chưa đo lần nào.", "No tests yet.")}</td></tr>`;
+  if ($("bGpu").textContent === "–") {
+    api.stats().then((st) => {
+      if ($("bGpu").textContent !== "–") return;
+      $("bGpu").textContent = st.gpu_name || "–";
+      $("bModel").textContent = st.model || "–";
+      $("bVram").textContent = st.vram_used != null ? `${st.vram_used}/${Math.round(st.vram_total)} GB` : "–";
+      $("bRam").textContent = st.server_ram != null ? `${st.server_ram} GB` : "–";
+    });
+  }
   if (rows.length && $("gGenVal").textContent === "–") {
     const r = rows[0];
     $("gGenVal").textContent = r.gen_tok_s; $("gPromptVal").textContent = r.prompt_tok_s;

@@ -104,6 +104,7 @@ async function refreshSettings() {
   $("langSel").value = s.lang || (S.cfg && S.cfg.lang) || LANG;
   if (!window.__REMOTE__) {
     $("rmPort").value = s.remote.port; $("rmOn").checked = s.remote.on;
+    $("rmPw").placeholder = s.remote.has_pw ? L("để trống nếu giữ mật khẩu cũ", "leave empty to keep the current one") : L("đặt mật khẩu", "set a password");
     renderRemote(s.remote);
   }
 }
