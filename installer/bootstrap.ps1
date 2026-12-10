@@ -29,14 +29,35 @@ function Test-WebView2 {
     return $false
 }
 
-function Get-WebView2Setup($Out) {
-    # The download link always serves the newest installer, so check Microsoft's signature instead of a fixed hash.
-    Invoke-WebRequest -UseBasicParsing -Uri $Wv2Url -OutFile $Out
-    $sig = Get-AuthenticodeSignature $Out
-    if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
-        Remove-Item $Out -Force
+# Microsoft root CAs that sign its installers (thumbprints). The WebView2 setup chained to 2011 on 2026-12-10.
+$MsRoots = @(
+    '8F43288AD272F3103B6FB1428485EA3014C0BCFE',  # Microsoft Root Certificate Authority 2011
+    '3B1EFD3A66EA28B16697394703A72CA340A05BD5'   # Microsoft Root Certificate Authority 2010
+)
+
+function Assert-MicrosoftSigned($Path) {
+    # The download link always serves the newest installer, so a fixed hash can't be used. Instead require:
+    # a valid signature, signer CN and O exactly "Microsoft Corporation", and a chain ending at a Microsoft root.
+    $sig = Get-AuthenticodeSignature $Path
+    $c = $sig.SignerCertificate
+    $ok = $sig.Status -eq 'Valid' -and $c -ne $null
+    if ($ok) {
+        $cn = $c.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false)
+        $o = @(($c.SubjectName.Format($true) -split "`r?`n") | Where-Object { $_ -ceq 'O=Microsoft Corporation' })
+        $chain = New-Object System.Security.Cryptography.X509Certificates.X509Chain
+        $built = $chain.Build($c)
+        $root = if ($chain.ChainElements.Count) { $chain.ChainElements[$chain.ChainElements.Count - 1].Certificate.Thumbprint } else { '' }
+        $ok = $built -and $cn -ceq 'Microsoft Corporation' -and $o.Count -eq 1 -and ($MsRoots -contains $root)
+    }
+    if (-not $ok) {
+        Remove-Item $Path -Force -ErrorAction SilentlyContinue
         throw 'The WebView2 installer is not signed by Microsoft. Stopped for safety.'
     }
+}
+
+function Get-WebView2Setup($Out) {
+    Invoke-WebRequest -UseBasicParsing -Uri $Wv2Url -OutFile $Out
+    Assert-MicrosoftSigned $Out
 }
 
 function Get-Checked($Url, $Out, $Sha) {
@@ -64,6 +85,7 @@ try {
         Write-Host '  [1/4] Installing Microsoft WebView2 (it shows the app window)...'
         $wv2 = Join-Path $Tmp 'MicrosoftEdgeWebview2Setup.exe'
         Get-WebView2Setup $wv2
+        Assert-MicrosoftSigned $wv2  # check again right before running it
         Start-Process -FilePath $wv2 -ArgumentList '/silent', '/install' -Wait
         if (-not (Test-WebView2)) {
             throw 'WebView2 could not be installed. Install it from https://developer.microsoft.com/microsoft-edge/webview2/ and run run.bat again.'
