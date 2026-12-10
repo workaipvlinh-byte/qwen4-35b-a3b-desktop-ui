@@ -100,14 +100,34 @@ def default_folder(app_root, need_gib=40):
     return best
 
 
+# Graphics memory, measured on an RTX 4070 12 GB with Qwen4-35B-A3B UD-Q4_K_M and no expert cache:
+# 32k context used 4,389 MiB, 128k 6,798 MiB, 256k 10,224 MiB. So the context costs about 26 MiB per
+# 1k tokens, and the rest of the model on the card (plus Windows) about 3,600 MiB.
+KV_MIB_PER_1K = 26
+BASE_MIB = 3600
+MARGIN_MIB = 1100      # room for compute buffers; 4,000 MiB cache at 128k ran, 6,000 did not
+MIN_CACHE_MIB = 4000   # keep at least this much expert cache before growing the context (3,000 was ~17% slower)
+CTX_STEPS = [65536, 131072, 262144, 524288, 1048576]   # the model was trained for 1,048,576 tokens
+
+
+def kv_mib(ctx):
+    return ctx // 1024 * KV_MIB_PER_1K
+
+
+def pick_ctx(budget_mib):
+    """Longest context whose cache fits in budget_mib (at least 64k)."""
+    fits = [c for c in CTX_STEPS if kv_mib(c) <= budget_mib]
+    return fits[-1] if fits else CTX_STEPS[0]
+
+
 def tune(hw, model_gib):
-    """Starting settings for llama-server. Measured on an RTX 4070 12 GB: a 4000 MiB expert cache with
-    128k context fit, 6000 did not. Other cards get the same margin (~8 GB kept for everything else)."""
+    """Starting settings for llama-server: the bigger the card, the longer the context."""
     vram = hw["vram_mib"]
-    ctx = 131072 if vram >= 10000 else 65536
     if hw["vram_gib"] >= model_gib + HEADROOM_GIB:  # whole model fits on the card
+        ctx = pick_ctx(vram - int(model_gib * 1024) - MARGIN_MIB - 1000)
         return {"ctx": ctx, "moe_cache_mib": 0, "n_cpu_moe": 0, "threads": hw["threads"]}
-    cache = max(0, (vram - 8000) // 500 * 500)
+    ctx = pick_ctx(vram - BASE_MIB - MARGIN_MIB - MIN_CACHE_MIB)
+    cache = max(0, (vram - BASE_MIB - kv_mib(ctx) - MARGIN_MIB) // 500 * 500)
     return {"ctx": ctx, "moe_cache_mib": cache, "n_cpu_moe": 99, "threads": hw["threads"]}
 
 

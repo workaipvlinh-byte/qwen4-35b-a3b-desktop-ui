@@ -21,7 +21,7 @@ The first time you open the app, a five-step setup replaces the usual config edi
 1. **Language.** English or Vietnamese. The setup switches language as soon as you pick one.
 2. **Your computer.** Reads the NVIDIA card, its memory, the driver version, RAM and free disk space, and says whether the model will fit.
 3. **Download.** Fetches Qwen4-35B-A3B UD-Q4_K_M with its vision add-on from Hugging Face ([unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF), about 34 GB) and the newest Windows CUDA build of llama.cpp from GitHub. If the connection drops or you close the app, the download picks up where it stopped. Every file is checked against its SHA-256 checksum. If you already have the model or llama.cpp, point the app at them and only the rest is downloaded.
-4. **Tune & test.** Picks the context size and CPU thread count from your hardware, then looks for the fastest expert cache on the graphics card: it starts the model, measures the writing speed, and tries 1,000 MB more or less until the speed stops improving (at most 5 tries, a few minutes in all). If the model fails to start, the app lowers the settings and tries again. On the author's PC it settled on 4,000 MB, the same value found by hand.
+4. **Tune & test.** Picks the context size from your graphics memory (the bigger the card, the longer a chat can get; see the table below) and the CPU thread count, then looks for the fastest expert cache on the graphics card: it starts the model, measures the writing speed, and tries 1,000 MB more or less until the speed stops improving (at most 5 tries, a few minutes in all). If the model fails to start, the app lowers the settings and tries again. On the author's PC it settled on 4,000 MB, the same value found by hand.
 5. **About you.** Your name for the greeting and the working folder.
 
 Run it again any time from **Settings → Model and setup**. Your chats and memories are not touched.
@@ -161,7 +161,17 @@ You can still set things up by hand: put the paths to `llama-server.exe`'s folde
 
 ## How much context can I use?
 
-Qwen4-35B-A3B was trained for up to about 1M tokens. The 128k default comes from how much memory the cache needs. Only one layer in four keeps a full attention cache, so the KV cache stays small: estimated from the model's metadata (not measured), about 2.5 GB at 128k, 5 GB at 256k and 20 GB at 1M. Reading speed is the other limit. At 500–700 tokens/s, a full 1M-token prompt would take over 25 minutes before the first word of the answer.
+Qwen4-35B-A3B was trained for up to 1,048,576 tokens (about 1M). What limits you is graphics memory: on the author's RTX 4070, with no expert cache, llama-server used 4,389 MiB at a 32k context, 6,798 MiB at 128k and 10,224 MiB at 256k, so the context costs about 26 MiB per 1,000 tokens. The setup screen keeps at least 4,000 MiB for the expert cache (less was clearly slower) and gives the rest to the context:
+
+| Graphics memory | Context | Expert cache |
+|---|---|---|
+| 8 GB | 64k | 1,500 MiB |
+| 12 GB | 128k | 4,000 MiB |
+| 16 GB | 256k | 5,000 MiB |
+| 24 GB | 512k | 6,500 MiB |
+| 80 GB | 1M | whole model on the card |
+
+Only the 12 GB row was tested on real hardware; the others are calculated from it. A longer context also makes the first reply in a very long chat slower: at the 500–700 tokens/s reading speed measured on the author's PC, reading a full 1M-token chat would take over 25 minutes. You can change `ctx` in `config.json` at any time.
 
 ## Where your data lives
 
