@@ -82,7 +82,7 @@
     </header>
 
     <!-- Trò chuyện -->
-    <div class="drop-veil" id="dropVeil" hidden><div data-en="Drop files here">Thả file vào đây<small data-en="PDF, Word, Excel, images, text files">PDF, Word, Excel, ảnh, file chữ</small></div></div>
+    <div class="drop-veil" id="dropVeil" hidden><div data-en="Drop files here">Thả file vào đây<small data-en="PDF, Word, Excel, zip, images, text files">PDF, Word, Excel, zip, ảnh, file chữ</small></div></div>
     <section class="view" id="viewChat">
       <div class="scroll" id="scroll">
         <div class="msgs" id="msgs"></div>
@@ -107,7 +107,7 @@
           <button type="button" class="att-btn" id="attBtn" title="Đính kèm file hoặc ảnh (hoặc kéo thả vào đây)" aria-label="Đính kèm" data-en-title="Attach files or images (or drag and drop them here)" data-en-aria="Attach">
             <svg viewBox="0 0 24 24"><path d="M20 11.5 12.3 19.2a5 5 0 0 1-7.1-7.1l8.1-8.1a3.4 3.4 0 0 1 4.8 4.8l-8.1 8.1a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
-          <input type="file" id="attFile" multiple hidden accept=".pdf,.docx,.xlsx,.xlsm,.txt,.md,.csv,.json,.html,.xml,.py,.js,.ts,.css,.srt,.log,.yml,.yaml,image/*">
+          <input type="file" id="attFile" multiple hidden accept=".zip,.pdf,.docx,.xlsx,.xlsm,.txt,.md,.csv,.json,.html,.xml,.py,.js,.ts,.css,.srt,.log,.yml,.yaml,image/*">
           <textarea id="input" rows="1" placeholder="Nhắn cho Tiểu Tuyết…  (Enter để gửi, Shift+Enter xuống dòng)" data-en-ph="Message Tiểu Tuyết…  (Enter to send, Shift+Enter for a new line)"></textarea>
           <button type="submit" class="send" id="sendBtn" aria-label="Gửi" data-en-aria="Send">
             <svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>

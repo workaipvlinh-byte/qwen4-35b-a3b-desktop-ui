@@ -55,7 +55,7 @@ The **Memory** page keeps what the assistant knows about you between chats, even
 ### Attachments
 
 - Click the paperclip, drag files onto the window, or paste an image with Ctrl+V. Up to 10 files per message, 60 MB each.
-- Supported: PDF with a text layer, Word `.docx` (tables included), Excel `.xlsx` (up to 3,000 rows per sheet), plain text and code files (`.txt`, `.md`, `.csv`, `.json`, `.py`, `.js` and more), and images.
+- Supported: PDF with a text layer, Word `.docx` (tables included), Excel `.xlsx` (up to 3,000 rows per sheet), plain text and code files (`.txt`, `.md`, `.csv`, `.json`, `.py`, `.js` and more), images, and `.zip` files (each file inside is read the same way; images, nested zips and password-protected zips are skipped).
 - Images are scaled down to 1,600 px and sent to the model's vision projector (set `mmproj` in the config). They are used for that message only and are not stored in the chat history.
 - Scanned PDFs have no text layer, and the app tells you to send screenshots of the pages instead. Old `.doc`, `.xls` and `.ppt` files are not supported.
 - Text extracted from files is capped at about 200,000 characters per message.
