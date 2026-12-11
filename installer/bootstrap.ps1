@@ -112,7 +112,11 @@ try {
     } else { Write-Host '  [3/4] pip is already here.' }
 
     Write-Host '  [4/4] Installing the app''s packages...'
-    & $pyExe -m pip install --no-warn-script-location --disable-pip-version-check -q -r (Join-Path $PSScriptRoot 'requirements-lock.txt')
+    # proxy_tools ships only as source. The embeddable Python's fixed path (python312._pth) hides pip's isolated
+    # build environment, so put setuptools in site-packages first and build without isolation.
+    & $pyExe -m pip install --no-warn-script-location --disable-pip-version-check -q 'setuptools==84.2.1'
+    if ($LASTEXITCODE -ne 0) { throw 'setuptools could not be installed. Check your internet connection and run run.bat again.' }
+    & $pyExe -m pip install --no-warn-script-location --disable-pip-version-check -q --no-build-isolation -r (Join-Path $PSScriptRoot 'requirements-lock.txt')
     if ($LASTEXITCODE -ne 0) { throw 'Some packages could not be installed. Check your internet connection and run run.bat again.' }
 
     if (-not $NoShortcut) {
